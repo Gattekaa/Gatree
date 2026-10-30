@@ -1,3 +1,6 @@
+import { Suspense } from "react";
+import { ProductLoadingShell } from "@/components/shared/product-loading-shell";
+import type { Dictionary } from "@/lib/i18n/dictionaries";
 import { Sidebar } from "@/components/shared/sidebar";
 import { Topbar } from "@/components/shared/topbar";
 import { ProductShell } from "@/components/shared/product-shell";
@@ -25,14 +28,40 @@ export default async function DashboardLayout({
   params: Promise<{ lang: string }>;
 }) {
   const { lang } = await params;
+  const dict = await getDictionary(lang as Locale);
+  return (
+    <Suspense
+      fallback={
+        <ProductLoadingShell
+          label={dict.common.loading}
+          fontClassName={outfit.variable}
+        />
+      }
+    >
+      <AuthenticatedDashboardLayout lang={lang} dict={dict}>
+        {children}
+      </AuthenticatedDashboardLayout>
+    </Suspense>
+  );
+}
+
+async function AuthenticatedDashboardLayout({
+  children,
+  lang,
+  dict,
+}: {
+  children: React.ReactNode;
+  lang: string;
+  dict: Dictionary;
+}) {
   const session = await auth();
 
   if (!session?.user?.id) {
     const returnTo = safeReturnTo((await headers()).get("x-return-to"));
-    redirect(`/${lang === "pt-BR" ? "" : lang + "/"}login?callbackUrl=${encodeURIComponent(returnTo)}`);
+    redirect(
+      `/${lang === "pt-BR" ? "" : lang + "/"}login?callbackUrl=${encodeURIComponent(returnTo)}`,
+    );
   }
-
-  const dict = await getDictionary(lang as Locale);
 
   const sidebarTranslations = {
     nav: dict.nav,

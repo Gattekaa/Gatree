@@ -26,6 +26,7 @@ import {
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { AffiliateDraftRowSkeleton, AffiliateReviewSkeleton } from "./loading";
 import { PhotoPicker } from "./photo-picker";
 
 type Draft = { id: string; data: AffiliateDraftData };
@@ -45,12 +46,18 @@ export function AffiliateWorkspace({
   locale: string;
 }) {
   const router = useRouter();
+  const hasIncomingCapture = !!captureId && /^[0-9a-f-]{36}$/i.test(captureId);
   const [items, setItems] = useState(drafts);
   const [selected, setSelected] = useState<string | null>(() =>
     drafts.some((d) => d.id === captureId) ? captureId : drafts[0]?.id || null,
   );
   const [status, setStatus] = useState(
-    captureId && !drafts.some((d) => d.id === captureId) ? t.receiving : "",
+    hasIncomingCapture && !drafts.some((d) => d.id === captureId)
+      ? t.receiving
+      : "",
+  );
+  const [captureLoading, setCaptureLoading] = useState(
+    () => hasIncomingCapture && !drafts.some((draft) => draft.id === captureId),
   );
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -83,10 +90,15 @@ export function AffiliateWorkspace({
         return;
       const result = productCaptureSchema.safeParse(event.data.capture);
       if (!result.success) {
+        setCaptureLoading(false);
+        setStatus("");
         setError(t.invalidCapture);
         return;
       }
       receiving.current = true;
+      setCaptureLoading(true);
+      setStatus(t.receiving);
+      setError("");
       setBusy(true);
       try {
         const data = {
@@ -103,6 +115,7 @@ export function AffiliateWorkspace({
             : [{ id: captureId, data }, ...previous],
         );
         setSelected(captureId);
+        setCaptureLoading(false);
         setStatus(t.received);
         setError("");
         window.postMessage(
@@ -111,6 +124,8 @@ export function AffiliateWorkspace({
         );
         router.replace(`${prefix}/affiliates`, { scroll: false });
       } catch {
+        setCaptureLoading(false);
+        setStatus("");
         setError(t.saveError);
       } finally {
         receiving.current = false;
@@ -122,7 +137,10 @@ export function AffiliateWorkspace({
     const interval = window.setInterval(request, 1000);
     const timeout = window.setTimeout(() => {
       window.clearInterval(interval);
-      if (!done && !receiving.current) setStatus(t.transferHelp);
+      if (!done && !receiving.current) {
+        setCaptureLoading(false);
+        setStatus(t.transferHelp);
+      }
     }, 15000);
     return () => {
       done = true;
@@ -204,7 +222,13 @@ export function AffiliateWorkspace({
       </details>
       <div aria-live="polite">
         {status && (
-          <p className="rounded-2xl bg-surface-2 px-4 py-3 text-sm text-ink-subtle">
+          <p className="flex items-center gap-3 rounded-2xl bg-surface-2 px-4 py-3 text-sm text-ink-subtle">
+            {captureLoading && (
+              <Loader2
+                aria-hidden
+                className="size-4 shrink-0 motion-safe:animate-spin text-primary"
+              />
+            )}
             {status}
           </p>
         )}
@@ -214,7 +238,10 @@ export function AffiliateWorkspace({
           </p>
         )}
       </div>
-      <div className="grid items-start gap-6 xl:grid-cols-[minmax(230px,.7fr)_minmax(0,1.8fr)]">
+      <div
+        aria-busy={captureLoading}
+        className="grid items-start gap-6 xl:grid-cols-[minmax(230px,.7fr)_minmax(0,1.8fr)]"
+      >
         <section
           aria-label={t.drafts}
           className="rounded-3xl border border-hairline bg-surface-1 p-5"
@@ -225,6 +252,11 @@ export function AffiliateWorkspace({
               {items.length}
             </span>
           </div>
+          {captureLoading && (
+            <div className="mb-3">
+              <AffiliateDraftRowSkeleton />
+            </div>
+          )}
           {items.length ? (
             <ul className="space-y-3">
               {items.map((draft) => (
@@ -234,7 +266,7 @@ export function AffiliateWorkspace({
                 >
                   <button
                     type="button"
-                    disabled={busy}
+                    disabled={busy || captureLoading}
                     onClick={() => {
                       setSelected(draft.id);
                       setError("");
@@ -291,11 +323,13 @@ export function AffiliateWorkspace({
                 </li>
               ))}
             </ul>
-          ) : (
+          ) : !captureLoading ? (
             <p className="text-sm leading-7 text-ink-tertiary">{t.emptyList}</p>
-          )}
+          ) : null}
         </section>
-        {active ? (
+        {captureLoading ? (
+          <AffiliateReviewSkeleton label={t.receiving} />
+        ) : active ? (
           <DraftReview
             key={active.id}
             draft={active}
