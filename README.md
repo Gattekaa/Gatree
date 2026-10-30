@@ -142,3 +142,7 @@ Gatree is a full-stack application for building customizable link pages, trackin
 This personal project demonstrates my work across product interfaces, server-side authorization, data modeling, asynchronous state management and deployment. The codebase includes automated tests for onboarding and concurrent appearance saves, along with documentation of the main product flows.
 
 [Live application](https://gatree.vercel.app) · [Portfolio in English](https://viniciusgabriel.vercel.app/en) · [LinkedIn](https://www.linkedin.com/in/vinicius-martins-76a991216/)
+
+### Captura de produtos para afiliados
+
+A área de afiliados recebe produtos capturados por uma extensão Chromium MV3 para Shopee e SHEIN. O usuário seleciona fotos, revisa o link de afiliado e escolhe a árvore antes de publicar. Rascunhos privados, publicação transacional e rastreamento de cliques compartilham a infraestrutura do editor. [Instalação, arquitetura e limitações](docs/browser-extension.md).

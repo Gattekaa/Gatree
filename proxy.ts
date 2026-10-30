@@ -35,6 +35,7 @@ export function proxy(request: NextRequest) {
   const requestHeaders = new Headers(request.headers);
   requestHeaders.delete("x-user-id");
   requestHeaders.set("x-nonce", nonce);
+  requestHeaders.set("x-return-to", pathname + request.nextUrl.search);
   requestHeaders.set("Content-Security-Policy", csp);
 
   function finish(response: NextResponse) {
@@ -67,6 +68,7 @@ export function proxy(request: NextRequest) {
     "analytics",
     "settings",
     "shortener",
+    "affiliates",
   ].includes(withoutLocale.split("/")[1]);
   if (
     protectedRoute &&
@@ -75,7 +77,7 @@ export function proxy(request: NextRequest) {
     const login = request.nextUrl.clone();
     login.pathname = locale === DEFAULT_LOCALE ? "/login" : `/${locale}/login`;
     login.search = "";
-    login.searchParams.set("callbackUrl", pathname);
+    login.searchParams.set("callbackUrl", pathname + request.nextUrl.search);
     return finish(NextResponse.redirect(login));
   }
 
@@ -102,7 +104,7 @@ export function detectLocale(request: NextRequest): Locale {
 
 function shouldSkip(path: string) {
   return (
-    /^\/(?:api|_next|s)(?:\/|$)/.test(path) ||
+    /^\/(?:api|_next|s|downloads)(?:\/|$)/.test(path) ||
     /\.(?:ico|png|jpg|jpeg|gif|svg|webp|avif|woff2?|ttf|otf|css|js|map|json|xml|txt|webmanifest)$/.test(
       path,
     )

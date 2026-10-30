@@ -5,7 +5,7 @@ import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { serverLinkSchema } from "@/lib/validations";
 import { Prisma, type LinkType } from "@prisma/client";
-import type { ShopeeProductConfig } from "@/lib/shopee";
+import type { ProductConfig } from "@/lib/affiliate-product";
 import type { InstagramDisplayConfig } from "@/lib/instagram";
 import { revalidatePath } from "next/cache";
 
@@ -20,7 +20,7 @@ export async function createLink(
     textColor?: string | null;
     thumbnail?: string | null;
     instagramConfig?: InstagramDisplayConfig | null;
-    productConfig?: ShopeeProductConfig | null;
+    productConfig?: ProductConfig | null;
     scheduledStart?: string | null;
     scheduledEnd?: string | null;
   }
@@ -95,7 +95,7 @@ export async function updateLink(
     textColor?: string | null;
     thumbnail?: string | null;
     instagramConfig?: InstagramDisplayConfig | null;
-    productConfig?: ShopeeProductConfig | null;
+    productConfig?: ProductConfig | null;
     scheduledStart?: string | null;
     scheduledEnd?: string | null;
   }

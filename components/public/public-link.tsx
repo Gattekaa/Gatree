@@ -1,6 +1,6 @@
 "use client";
 
-import { getShopeeProduct, normalizeShopeeUrl } from "@/lib/shopee";
+import { getProductConfig, normalizeMerchantUrl } from "@/lib/affiliate-product";
 import { getInstagramDisplay } from "@/lib/instagram";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
 import { getLinkButtonStyle } from "@/lib/link-style";
@@ -82,8 +82,8 @@ export function PublicLink({ link, treeId, defaultStyle, radius, instagramTransl
     }
 
     case "LINK": {
-      const product = getShopeeProduct(link.productConfig);
-      if (product && normalizeShopeeUrl(link.url) && productTranslations) return <ProductCard link={link} product={product} translations={productTranslations} defaultStyle={defaultStyle} radius={radius} />;
+      const product = getProductConfig(link.productConfig);
+      if (product && normalizeMerchantUrl(link.url, product.merchant) && productTranslations) return <ProductCard link={link} product={product} translations={productTranslations} defaultStyle={defaultStyle} radius={radius} />;
       const display = link.icon === "instagram" ? getInstagramDisplay(link.instagramConfig) : null;
       if (display && instagramTranslations) return <div className="space-y-3"><StandardLink link={link} treeId={treeId} defaultStyle={defaultStyle} radius={radius} /><InstagramPosts posts={display.posts} linkId={link.id} translations={instagramTranslations} /></div>;
       return <StandardLink link={link} treeId={treeId} defaultStyle={defaultStyle} radius={radius} />;

@@ -32,7 +32,8 @@
     "analytics": "Analytics",
     "viewPage": "Ver página",
     "menu": "Menu",
-    "activeTree": "Árvore ativa"
+    "activeTree": "Árvore ativa",
+    "affiliates": "Afiliados"
   },
   "auth": {
     "login": "Entrar",
@@ -219,6 +220,13 @@
         "textDesc": "Bloco de texto livre",
         "map": "Mapa",
         "mapDesc": "Localização interativa"
+      },
+      "capturedProductNotice": "Produto capturado pela extensão. As fotos selecionadas e a página de origem são mantidas ao editar este link.",
+      "capturePhotos": {
+        "photo": "Foto",
+        "cover": "Capa",
+        "setCover": "Usar como capa",
+        "selectPhotos": "Fotos do produto — selecione até 8"
       }
     }
   },
@@ -502,7 +510,11 @@
       "designers": {
         "title": "Designers",
         "description": "Portfolio visual com imagens, links pra Behance/Dribbble e mapa de localização pro estúdio.",
-        "tags": ["Galeria de imagens", "Links de portfolio", "Mapa interativo"]
+        "tags": [
+          "Galeria de imagens",
+          "Links de portfolio",
+          "Mapa interativo"
+        ]
       },
       "influencers": {
         "title": "Influencers",
@@ -517,7 +529,11 @@
       "devs": {
         "title": "Devs & Makers",
         "description": "Links pro GitHub, Product Hunt, docs. Customizável com fundos animados tipo terminal/matrix.",
-        "tags": ["GitHub links", "Backgrounds animados", "Encurtador de URL"]
+        "tags": [
+          "GitHub links",
+          "Backgrounds animados",
+          "Encurtador de URL"
+        ]
       }
     },
     "faq": {
@@ -575,22 +591,38 @@
             "title": "Uma página com a sua cara.",
             "description": "Adicione seus links, organize por arrastar e escolha o visual. Veja sua árvore ganhar forma enquanto edita.",
             "alt": "Editor do Gatree com links organizados e prévia da página",
-            "tags": ["Editor visual", "Prévia ao vivo", "Links ilimitados"]
+            "tags": [
+              "Editor visual",
+              "Prévia ao vivo",
+              "Links ilimitados"
+            ]
           },
           {
             "title": "Veja o que chama atenção.",
             "description": "Acompanhe visitas, cliques e de onde seu público vem. Compare períodos e descubra quais links recebem mais atenção.",
             "alt": "Analytics do Gatree com visitas, cliques e origem do público",
-            "tags": ["Cliques e visitas", "Origem do público", "Exportação CSV"]
+            "tags": [
+              "Cliques e visitas",
+              "Origem do público",
+              "Exportação CSV"
+            ]
           },
           {
             "title": "Um link curto. Mais caminhos.",
             "description": "Encurte URLs para seus projetos e campanhas. Compartilhe pelo link ou QR Code e acompanhe os cliques.",
             "alt": "Encurtador do Gatree com link curto e opções de compartilhamento",
-            "tags": ["URL personalizada", "QR Code", "Analytics por link"]
+            "tags": [
+              "URL personalizada",
+              "QR Code",
+              "Analytics por link"
+            ]
           }
         ],
-        "tabs": ["Editor", "Analytics", "Links curtos"]
+        "tabs": [
+          "Editor",
+          "Analytics",
+          "Links curtos"
+        ]
       },
       "audience": {
         "title": "O seu mundo cabe aqui.",
@@ -679,7 +711,11 @@
         "description": "Dê ao seu público um lugar para descobrir tudo."
       },
       "universe": {
-        "bridgeWords": ["Crie.", "Mostre.", "Conecte."],
+        "bridgeWords": [
+          "Crie.",
+          "Mostre.",
+          "Conecte."
+        ],
         "assembledTitle": "Tudo em um único link.",
         "description": "Sua música, suas ideias, seu trabalho. Reúna o que você faz em uma página com a sua cara.",
         "hint": "Role e veja seu mundo se conectar",
@@ -796,7 +832,7 @@
   },
   "public": {
     "shopee": {
-      "open": "Ver produto na Shopee",
+      "open": "Ver produto",
       "photo": "Foto",
       "previous": "Foto anterior",
       "next": "Próxima foto"
@@ -1005,5 +1041,52 @@
         }
       }
     }
+  },
+  "affiliates": {
+    "title": "Afiliados",
+    "subtitle": "Capture produtos no navegador, escolha as fotos e prepare seus links para publicar nas suas árvores.",
+    "download": "Baixar extensão",
+    "installTitle": "Como instalar e capturar",
+    "installSteps": [
+      "Baixe o ZIP e extraia a pasta no seu computador.",
+      "Abra chrome://extensions (ou edge://extensions), ative o Modo do desenvolvedor e clique em “Carregar sem compactação”.",
+      "Selecione a pasta extraída. Depois abra um produto na Shopee ou SHEIN, clique na extensão e capture."
+    ],
+    "privacy": "A extensão lê somente a página em que você clicar em capturar. Não coleta cookies, senhas nem histórico de navegação. As capturas pendentes ficam no navegador por até 24 horas, enquanto ele estiver aberto.",
+    "affiliateNotice": "O Gatree não gera links de afiliado. Use seu próprio link de divulgação no campo de destino. A captura também pode trazer fotos da variação atual; revise antes de publicar.",
+    "receiving": "Recebendo a captura da extensão…",
+    "received": "Captura salva como rascunho. Revise as informações abaixo.",
+    "transferHelp": "A captura não chegou. Volte à página do produto e envie novamente pela extensão. Rascunhos já recebidos continuam salvos na sua conta.",
+    "invalidCapture": "A captura contém informações inválidas. Atualize a extensão e capture novamente.",
+    "saveError": "Não foi possível concluir. Confira sua conexão e tente novamente. Se este rascunho já foi publicado, atualize a página.",
+    "drafts": "Seus rascunhos",
+    "draft": "Rascunho",
+    "delete": "Excluir rascunho",
+    "deleteConfirm": "Excluir este rascunho? O produto publicado não será afetado.",
+    "cancel": "Cancelar",
+    "emptyList": "As capturas recebidas aparecem aqui, prontas para revisar.",
+    "emptyTitle": "Seu próximo produto começa no navegador.",
+    "emptyDescription": "Abra a página de um produto na Shopee ou SHEIN e capture pela extensão. Você escolhe as fotos, confere o link e decide em qual árvore publicar.",
+    "draftNotice": "Nada é publicado automaticamente. Cada produto passa pela sua revisão.",
+    "reviewTitle": "Revise antes de publicar.",
+    "productTitle": "Título do produto",
+    "selectPhotos": "Fotos do produto — selecione até 8",
+    "photo": "Foto",
+    "cover": "Capa",
+    "setCover": "Usar como capa",
+    "destinationLabel": "Link de destino ou de afiliado",
+    "destinationHint": "Cole seu link de afiliado da mesma loja. Os parâmetros serão preservados e os cliques aparecerão no analytics da árvore.",
+    "source": "Página de origem da captura",
+    "treeLabel": "Publicar na árvore",
+    "noTrees": "Crie uma árvore para publicar",
+    "createTree": "Criar uma árvore",
+    "publish": "Publicar na árvore",
+    "saveDraft": "Salvar rascunho",
+    "saved": "Rascunho salvo na sua conta.",
+    "invalidForm": "Confira o título, selecione ao menos uma foto, informe um link da mesma loja e escolha a árvore.",
+    "published": "Produto publicado.",
+    "publishedDescription": "O card já está na árvore escolhida, com as fotos selecionadas e rastreamento de cliques.",
+    "openEditor": "Abrir editor",
+    "viewTree": "Ver árvore"
   }
 }

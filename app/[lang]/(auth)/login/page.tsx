@@ -1,4 +1,5 @@
 import { GatreeLogo } from "@/components/shared/logo";
+import { safeReturnTo } from "@/lib/return-to";
 import { signIn } from "@/lib/auth";
 import type { Locale } from "@/lib/i18n/config";
 import { getDictionary } from "@/lib/i18n/dictionaries";
@@ -24,10 +25,11 @@ export default async function LoginPage({
   searchParams,
 }: {
   params: Promise<{ lang: string }>;
-  searchParams: Promise<{ error?: string }>;
+  searchParams: Promise<{ error?: string; callbackUrl?: string }>;
 }) {
   const { lang } = await params;
-  const { error } = await searchParams;
+  const { error, callbackUrl } = await searchParams;
+  const redirectTo = safeReturnTo(callbackUrl);
   const dict = await getDictionary(lang as Locale);
   const t = dict.auth;
 
@@ -90,7 +92,7 @@ export default async function LoginPage({
           {process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET && <form
             action={async () => {
               "use server";
-              await signIn("google", { redirectTo: "/dashboard" });
+              await signIn("google", { redirectTo });
             }}
           >
             <button
@@ -104,7 +106,7 @@ export default async function LoginPage({
           {process.env.GITHUB_CLIENT_ID && process.env.GITHUB_CLIENT_SECRET && <form
             action={async () => {
               "use server";
-              await signIn("github", { redirectTo: "/dashboard" });
+              await signIn("github", { redirectTo });
             }}
           >
             <button

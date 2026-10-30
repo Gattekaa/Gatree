@@ -5,6 +5,8 @@ import { TourProvider } from "@/components/onboarding/tour-provider";
 import { auth } from "@/lib/auth";
 import type { Locale } from "@/lib/i18n/config";
 import { getDictionary } from "@/lib/i18n/dictionaries";
+import { headers } from "next/headers";
+import { safeReturnTo } from "@/lib/return-to";
 import { redirect } from "next/navigation";
 import localFont from "next/font/local";
 
@@ -26,7 +28,8 @@ export default async function DashboardLayout({
   const session = await auth();
 
   if (!session?.user?.id) {
-    redirect(`/${lang === "pt-BR" ? "" : lang + "/"}login`);
+    const returnTo = safeReturnTo((await headers()).get("x-return-to"));
+    redirect(`/${lang === "pt-BR" ? "" : lang + "/"}login?callbackUrl=${encodeURIComponent(returnTo)}`);
   }
 
   const dict = await getDictionary(lang as Locale);

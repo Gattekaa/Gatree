@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Capturar para o Gatree</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <header>
+      <span class="logo" aria-hidden="true">g.</span
+      ><span>Gatree <small>Capturar produto</small></span>
+    </header>
+    <main>
+      <h1>Da loja para sua árvore.</h1>
+      <p>
+        Abra um produto na Shopee ou SHEIN e escolha as fotos que quer levar
+        para o Gatree.
+      </p>
+      <button id="capture" type="button">Capturar produto desta aba</button>
+      <p id="status" role="status" aria-live="polite"></p>
+      <form id="review" hidden>
+        <label for="title">Título</label
+        ><input id="title" maxlength="100" required />
+        <fieldset>
+          <legend>Selecione até 8 fotos. A primeira será a capa.</legend>
+          <div id="photos"></div>
+        </fieldset>
+        <button id="send" type="submit">Revisar no Gatree →</button>
+        <p class="note">
+          Você ainda vai escolher a árvore e revisar seu link de afiliado antes
+          de publicar.
+        </p>
+      </form>
+      <a
+        href="https://gatree.vercel.app/affiliates"
+        target="_blank"
+        rel="noopener"
+        >Abrir área de afiliados ↗</a
+      >
+    </main>
+    <script type="module" src="popup.js"></script>
+  </body>
+</html>

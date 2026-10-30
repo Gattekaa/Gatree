@@ -10,6 +10,7 @@ const RESERVED_SLUGS = new Set([
   "analytics",
   "settings",
   "shortener",
+  "affiliates",
   "login",
   "register",
   "robots",

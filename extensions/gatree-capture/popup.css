@@ -1,0 +1,136 @@
+:root {
+  color-scheme: dark;
+  font:
+    14px/1.55 system-ui,
+    sans-serif;
+  background: #141610;
+  color: #f4f4ed;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  width: 380px;
+  margin: 0;
+}
+header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border-bottom: 1px solid #363a2d;
+  padding: 20px 24px;
+  font-weight: 650;
+}
+.logo {
+  font-size: 32px;
+  color: #f1d451;
+  line-height: 1;
+}
+small {
+  display: block;
+  font-size: 12px;
+  color: #afb59f;
+  font-weight: 400;
+}
+main {
+  padding: 24px;
+}
+h1 {
+  font-size: 26px;
+  line-height: 1.15;
+  letter-spacing: -1px;
+  margin: 0 0 12px;
+}
+p {
+  color: #afb59f;
+  margin: 0 0 20px;
+}
+button {
+  border: 0;
+  border-radius: 30px;
+  background: #f1d451;
+  color: #15160e;
+  padding: 14px 20px;
+  cursor: pointer;
+  font: 600 14px system-ui;
+  width: 100%;
+  min-height: 46px;
+}
+button:hover {
+  background: #ffe574;
+}
+button:disabled {
+  opacity: 0.5;
+  cursor: wait;
+}
+a {
+  color: #d4d8c8;
+  font-size: 12px;
+}
+label,
+legend {
+  font-size: 12px;
+  color: #d4d8c8;
+}
+input[type="text"],
+input:not([type]) {
+  background: #20231a;
+  border: 1px solid #464b39;
+  border-radius: 12px;
+  width: 100%;
+  padding: 12px;
+  color: #f4f4ed;
+  font: inherit;
+  margin: 8px 0 20px;
+}
+fieldset {
+  padding: 0;
+  border: 0;
+  margin: 0 0 20px;
+}
+#photos {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-top: 12px;
+}
+.photo {
+  position: relative;
+  cursor: pointer;
+}
+.photo img {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: contain;
+  background: white;
+  border: 2px solid transparent;
+  border-radius: 12px;
+}
+.photo:has(:checked) img {
+  border-color: #f1d451;
+}
+.photo input {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  accent-color: #f1d451;
+  width: 18px;
+  height: 18px;
+}
+.note {
+  font-size: 12px;
+  margin: 12px 0 20px;
+}
+#status {
+  margin: 14px 0;
+  font-size: 13px;
+}
+a:focus-visible,
+button:focus-visible,
+input:focus-visible {
+  outline: 2px solid #f1d451;
+  outline-offset: 3px;
+}
+[hidden] {
+  display: none !important;
+}

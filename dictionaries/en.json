@@ -32,7 +32,8 @@
     "analytics": "Analytics",
     "viewPage": "View page",
     "menu": "Menu",
-    "activeTree": "Active tree"
+    "activeTree": "Active tree",
+    "affiliates": "Affiliates"
   },
   "auth": {
     "login": "Log in",
@@ -219,6 +220,13 @@
         "textDesc": "Free text block",
         "map": "Map",
         "mapDesc": "Interactive location"
+      },
+      "capturedProductNotice": "Product captured with the extension. Your selected photos and source page are retained when you edit this link.",
+      "capturePhotos": {
+        "photo": "Photo",
+        "cover": "Cover",
+        "setCover": "Use as cover",
+        "selectPhotos": "Product photos — choose up to 8"
       }
     }
   },
@@ -492,12 +500,21 @@
       "musicians": {
         "title": "Musicians",
         "description": "Spotify, YouTube, and SoundCloud embeds right on your page. Your audience listens without leaving.",
-        "tags": ["Spotify embed", "YouTube embed", "SoundCloud", "Gig links"]
+        "tags": [
+          "Spotify embed",
+          "YouTube embed",
+          "SoundCloud",
+          "Gig links"
+        ]
       },
       "designers": {
         "title": "Designers",
         "description": "Visual portfolio with images, links to Behance/Dribbble, and a location map for your studio.",
-        "tags": ["Image gallery", "Portfolio links", "Interactive map"]
+        "tags": [
+          "Image gallery",
+          "Portfolio links",
+          "Interactive map"
+        ]
       },
       "influencers": {
         "title": "Influencers",
@@ -512,7 +529,11 @@
       "devs": {
         "title": "Devs & Makers",
         "description": "Links to GitHub, Product Hunt, docs. Customizable with animated backgrounds like terminal/matrix.",
-        "tags": ["GitHub links", "Animated backgrounds", "URL shortener"]
+        "tags": [
+          "GitHub links",
+          "Animated backgrounds",
+          "URL shortener"
+        ]
       }
     },
     "faq": {
@@ -570,22 +591,38 @@
             "title": "A page that feels like you.",
             "description": "Add links, drag them into place, and choose your look. Watch your tree take shape as you edit.",
             "alt": "Gatree editor with organized links and a page preview",
-            "tags": ["Visual editor", "Live preview", "Unlimited links"]
+            "tags": [
+              "Visual editor",
+              "Live preview",
+              "Unlimited links"
+            ]
           },
           {
             "title": "See what gets attention.",
             "description": "Track visits, clicks, and where your audience comes from. Compare periods and find the links people notice.",
             "alt": "Gatree analytics showing visits, clicks, and audience sources",
-            "tags": ["Clicks and visits", "Audience sources", "CSV export"]
+            "tags": [
+              "Clicks and visits",
+              "Audience sources",
+              "CSV export"
+            ]
           },
           {
             "title": "A short link. More ways in.",
             "description": "Shorten URLs for your projects and campaigns. Share a link or QR code and follow the clicks.",
             "alt": "Gatree URL shortener with a short link and sharing options",
-            "tags": ["Custom URLs", "QR codes", "Per-link analytics"]
+            "tags": [
+              "Custom URLs",
+              "QR codes",
+              "Per-link analytics"
+            ]
           }
         ],
-        "tabs": ["Editor", "Analytics", "Short links"]
+        "tabs": [
+          "Editor",
+          "Analytics",
+          "Short links"
+        ]
       },
       "audience": {
         "title": "Your world fits here.",
@@ -622,7 +659,11 @@
             "description": "Bring your portfolio, projects, and contact details together for people discovering your work.",
             "profileName": "Alex Park",
             "bio": "Turning ideas into thoughtful design.",
-            "links": ["Explore my portfolio", "See my projects", "Let’s talk"]
+            "links": [
+              "Explore my portfolio",
+              "See my projects",
+              "Let’s talk"
+            ]
           },
           {
             "name": "Businesses",
@@ -670,7 +711,11 @@
         "description": "Give your audience a place to discover it all."
       },
       "universe": {
-        "bridgeWords": ["Create.", "Share.", "Connect."],
+        "bridgeWords": [
+          "Create.",
+          "Share.",
+          "Connect."
+        ],
         "assembledTitle": "Everything in one link.",
         "description": "Your music, your ideas, your work. Bring what you do together on a page that feels like you.",
         "hint": "Scroll to see your world connect",
@@ -787,7 +832,7 @@
   },
   "public": {
     "shopee": {
-      "open": "View product on Shopee",
+      "open": "View product",
       "photo": "Photo",
       "previous": "Previous photo",
       "next": "Next photo"
@@ -996,5 +1041,52 @@
         }
       }
     }
+  },
+  "affiliates": {
+    "title": "Affiliates",
+    "subtitle": "Capture products in your browser, choose photos and prepare links for your trees.",
+    "download": "Download extension",
+    "installTitle": "How to install and capture",
+    "installSteps": [
+      "Download the ZIP and extract it on your computer.",
+      "Open chrome://extensions (or edge://extensions), enable Developer mode and click “Load unpacked”.",
+      "Select the extracted folder. Open a Shopee or SHEIN product, click the extension and capture."
+    ],
+    "privacy": "The extension only reads the page when you click capture. It does not collect cookies, passwords or browsing history. Pending captures stay in browser memory for up to 24 hours while the browser remains open.",
+    "affiliateNotice": "Gatree does not generate affiliate links. Enter your own affiliate destination. Captures may show the currently selected variant; review before publishing.",
+    "receiving": "Receiving the extension capture…",
+    "received": "Capture saved as a draft. Review the details below.",
+    "transferHelp": "The capture did not arrive. Return to the product page and send it again using the extension. Previously received drafts remain saved in your account.",
+    "invalidCapture": "This capture contains invalid data. Update the extension and capture again.",
+    "saveError": "Unable to complete this action. Check your connection and retry. If this draft has already been published, refresh the page.",
+    "drafts": "Your drafts",
+    "draft": "Draft",
+    "delete": "Delete draft",
+    "deleteConfirm": "Delete this draft? Published products will not be affected.",
+    "cancel": "Cancel",
+    "emptyList": "Your captured products will appear here for review.",
+    "emptyTitle": "Your next product starts in the browser.",
+    "emptyDescription": "Open a Shopee or SHEIN product and capture it with the extension. Choose photos, check your link and decide which tree to publish to.",
+    "draftNotice": "Nothing is published automatically. Every product needs your review.",
+    "reviewTitle": "Review before publishing.",
+    "productTitle": "Product title",
+    "selectPhotos": "Product photos — choose up to 8",
+    "photo": "Photo",
+    "cover": "Cover",
+    "setCover": "Use as cover",
+    "destinationLabel": "Destination or affiliate link",
+    "destinationHint": "Paste your affiliate link from the same store. Parameters are preserved and clicks appear in your tree analytics.",
+    "source": "Captured product page",
+    "treeLabel": "Publish to tree",
+    "noTrees": "Create a tree to publish",
+    "createTree": "Create a tree",
+    "publish": "Publish to tree",
+    "saveDraft": "Save draft",
+    "saved": "Draft saved to your account.",
+    "invalidForm": "Check the title, select at least one photo, enter a link from the same store and choose a tree.",
+    "published": "Product published.",
+    "publishedDescription": "The card is now on your chosen tree with your selected photos and click tracking.",
+    "openEditor": "Open editor",
+    "viewTree": "View tree"
   }
 }

@@ -4,7 +4,7 @@ import { getLinkButtonStyle } from "@/lib/link-style";
 import type { LinkStyleConfig } from "@/types";
 import type { Link } from "@prisma/client";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
-import type { ShopeeProductConfig } from "@/lib/shopee";
+import { merchantName, type ProductConfig } from "@/lib/affiliate-product";
 import { ChevronLeft, ChevronRight, ExternalLink } from "lucide-react";
 import { useState } from "react";
 
@@ -18,7 +18,7 @@ export default function ProductCard({
   link: Link;
   defaultStyle: LinkStyleConfig;
   radius: string;
-  product: ShopeeProductConfig;
+  product: ProductConfig;
   translations: Dictionary["public"]["shopee"];
 }) {
   const [selected, setSelected] = useState(0);
@@ -46,7 +46,7 @@ export default function ProductCard({
       </a>
       <div className="space-y-3 p-4">
         <div className="flex items-center justify-between gap-3">
-          <span className="text-xs font-medium text-[#ff9c7b]">Shopee</span>
+          <span className="text-xs font-medium text-[#ff9c7b]">{merchantName[product.merchant]}</span>
           {product.images.length > 1 && (
             <div className="flex items-center gap-2">
               <button

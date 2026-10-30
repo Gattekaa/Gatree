@@ -1,14 +1,16 @@
 import { SHOPEE_IMAGE_HOSTS } from "./lib/shopee";
+import { SHEIN_IMAGE_HOSTS } from "./lib/affiliate-product";
 import type { NextConfig } from "next";
 
 const privateSections =
-  "(dashboard|editor|analytics|settings|shortener|login|register|api)";
+  "(dashboard|editor|analytics|settings|shortener|affiliates|login|register|api)";
 const nextConfig: NextConfig = {
   productionBrowserSourceMaps: false,
   poweredByHeader: false,
   images: {
     qualities: [75, 95],
     remotePatterns: [
+      ...SHEIN_IMAGE_HOSTS.map(hostname => ({ protocol: "https" as const, hostname, port: "", pathname: "/**" })),
       ...SHOPEE_IMAGE_HOSTS.map(hostname => ({ protocol: "https" as const, hostname, port: "", pathname: "/file/**", search: "" })),
       {
         protocol: "https",

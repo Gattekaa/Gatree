@@ -29,6 +29,7 @@ import {
   Pencil,
   BarChart3,
   CircleHelp,
+  ShoppingBag,
 } from "lucide-react";
 import { signOut } from "next-auth/react";
 import Image from "next/image";
@@ -59,6 +60,8 @@ export function Topbar({ user, translations }: TopbarProps) {
     ? { label: nav.editor, icon: Pencil }
     : path.startsWith("/analytics/")
       ? { label: nav.analytics, icon: BarChart3 }
+      : path.startsWith("/affiliates")
+        ? { label: nav.affiliates, icon: ShoppingBag }
       : path.startsWith("/shortener")
         ? { label: nav.shortener, icon: Link2 }
         : path === "/settings"

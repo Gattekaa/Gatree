@@ -5,6 +5,7 @@ const PRIVATE_SECTIONS = new Set([
   "analytics",
   "settings",
   "shortener",
+  "affiliates",
   "login",
   "register",
 ]);

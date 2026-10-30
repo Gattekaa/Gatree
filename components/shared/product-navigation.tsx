@@ -9,6 +9,7 @@ import {
   Link2,
   Pencil,
   Settings,
+  ShoppingBag,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -27,6 +28,7 @@ export function ProductNavigation({
   const slug = treeMatch?.[2];
   const destinations = [
     { href: "/dashboard", label: labels.dashboard, icon: LayoutDashboard },
+    { href: "/affiliates", label: labels.affiliates, icon: ShoppingBag },
     { href: "/shortener", label: labels.shortener, icon: Link2 },
     { href: "/settings", label: labels.settings, icon: Settings },
   ];
