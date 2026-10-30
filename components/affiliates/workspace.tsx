@@ -11,6 +11,7 @@ import {
   productCaptureSchema,
   type AffiliateDraftData,
 } from "@/lib/affiliate-product";
+import extensionVersion from "@/public/downloads/gatree-capture-version.json";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
 import {
   ArrowDownToLine,
@@ -183,7 +184,9 @@ export function AffiliateWorkspace({
         <summary className="flex min-h-8 cursor-pointer items-center gap-3 font-medium">
           <Puzzle aria-hidden className="size-5 text-primary" />
           {t.installTitle}
-          <span className="ml-auto text-xs text-ink-tertiary">v0.1.0</span>
+          <span className="ml-auto text-xs text-ink-tertiary">
+            v{extensionVersion.version}
+          </span>
         </summary>
         <div className="mt-5 grid gap-6 border-t border-hairline pt-5 md:grid-cols-2">
           <ol className="list-decimal space-y-3 pl-5 text-sm leading-7 text-ink-subtle">

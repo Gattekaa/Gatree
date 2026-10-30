@@ -1,14 +1,15 @@
+import { getMerchantProductPage } from "./merchant-context.js";
 const ORIGIN = "https://gatree.vercel.app";
 const TTL = 24 * 60 * 60 * 1000;
 chrome.storage.session.setAccessLevel({ accessLevel: "TRUSTED_CONTEXTS" });
 
 chrome.runtime.onMessage.addListener((message, sender, respond) => {
   if (sender.id !== chrome.runtime.id) return;
-  if (
-    message?.type === "OPEN_REVIEW" &&
-    !sender.tab &&
-    sender.url === chrome.runtime.getURL("popup.html")
-  ) {
+  const popupSender =
+    !sender.tab && sender.url === chrome.runtime.getURL("popup.html");
+  const merchantSender =
+    sender.tab && sender.frameId === 0 && getMerchantProductPage(sender.url);
+  if (message?.type === "OPEN_REVIEW" && (popupSender || merchantSender)) {
     (async () => {
       const data = message.capture;
       if (
@@ -22,6 +23,13 @@ chrome.runtime.onMessage.addListener((message, sender, respond) => {
         JSON.stringify(data).length > 24000
       )
         throw Error("Captura inválida.");
+      const source = getMerchantProductPage(data.sourceUrl);
+      if (
+        !source ||
+        source.merchant !== data.merchant ||
+        (merchantSender && source.key !== merchantSender.key)
+      )
+        throw Error("A página mudou. Atualize a captura antes de enviar.");
       const old = await chrome.storage.session.get(null);
       const remove = Object.entries(old)
         .filter(

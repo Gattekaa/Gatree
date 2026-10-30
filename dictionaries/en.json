@@ -1050,9 +1050,10 @@
     "installSteps": [
       "Download the ZIP and extract it on your computer.",
       "Open chrome://extensions (or edge://extensions), enable Developer mode and click “Load unpacked”.",
-      "Select the extracted folder. Open a Shopee or SHEIN product, click the extension and capture."
+      "Select the extracted folder and allow access to Shopee and SHEIN. Open a product and use the “Importar para o Gatree” menu in the corner of the page.",
+      "Updating an older version? Replace the files in the installed folder, click “Reload” on the extension, then refresh your store tabs."
     ],
-    "privacy": "The extension only reads the page when you click capture. It does not collect cookies, passwords or browsing history. Pending captures stay in browser memory for up to 24 hours while the browser remains open.",
+    "privacy": "The menu appears on Shopee and SHEIN product pages. The extension reads the title and photos when you open capture; it does not collect cookies, passwords or history. Pending captures remain in browser memory for up to 24 hours while the browser is open.",
     "affiliateNotice": "Gatree does not generate affiliate links. Enter your own affiliate destination. Captures may show the currently selected variant; review before publishing.",
     "receiving": "Receiving the extension capture…",
     "received": "Capture saved as a draft. Review the details below.",
@@ -1066,7 +1067,7 @@
     "cancel": "Cancel",
     "emptyList": "Your captured products will appear here for review.",
     "emptyTitle": "Your next product starts in the browser.",
-    "emptyDescription": "Open a Shopee or SHEIN product and capture it with the extension. Choose photos, check your link and decide which tree to publish to.",
+    "emptyDescription": "Open a Shopee or SHEIN product and click “Importar para o Gatree” in the corner of the page. Choose photos, check your link and decide which tree to publish to.",
     "draftNotice": "Nothing is published automatically. Every product needs your review.",
     "reviewTitle": "Review before publishing.",
     "productTitle": "Product title",

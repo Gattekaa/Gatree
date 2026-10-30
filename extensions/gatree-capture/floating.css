@@ -1,0 +1,134 @@
+:host {
+  color-scheme: dark;
+  color: #f4f4ed;
+  font:
+    14px/1.55 system-ui,
+    sans-serif;
+  text-align: left;
+  letter-spacing: normal;
+}
+.panel {
+  position: absolute;
+  bottom: 66px;
+  right: 0;
+  width: min(380px, calc(100vw - 32px));
+  max-height: min(680px, calc(100dvh - 100px));
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 1px solid #414634;
+  border-radius: 22px;
+  background: #141610;
+  box-shadow: 0 16px 64px #07090580;
+  scrollbar-width: thin;
+  scrollbar-color: #555d3b #141610;
+}
+.panel header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: #191c13;
+  padding: 16px 20px;
+}
+.panel main {
+  padding: 20px;
+}
+.panel h1 {
+  font-size: 24px;
+}
+.close {
+  width: 36px;
+  min-height: 36px;
+  padding: 0;
+  margin-left: auto;
+  font-size: 24px;
+  background: #292e20;
+  color: #d4d8c8;
+}
+.close:hover {
+  background: #3a422b;
+}
+.launcher-menu {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 7px;
+}
+.launcher {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: auto;
+  min-height: 48px;
+  padding: 8px 18px 8px 10px;
+  border: 1px solid #5a6247;
+  background: #1b2015;
+  color: #f4f4ed;
+  box-shadow: 0 5px 24px #07090540;
+  white-space: nowrap;
+  transition:
+    background 0.15s,
+    border-color 0.15s;
+}
+.launcher:hover,
+.launcher[aria-expanded="true"] {
+  background: #292f1d;
+  border-color: #f1d451;
+}
+.launcher-mark {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: #f1d451;
+  color: #1b2015;
+  font-size: 22px;
+  font-weight: 750;
+  line-height: 1;
+}
+.dismiss {
+  width: 30px;
+  min-height: 30px;
+  padding: 0;
+  background: #20251a;
+  color: #c0c5b1;
+  border: 1px solid #414634;
+  font-size: 20px;
+}
+.dismiss:hover {
+  background: #303822;
+  color: #fff;
+}
+.photo-error {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  padding: 8px;
+  font-size: 11px;
+  color: #afb59f;
+  border: 1px dashed #414634;
+  border-radius: 12px;
+  text-align: center;
+}
+@media (max-width: 480px) {
+  .panel {
+    bottom: 62px;
+    max-height: calc(100dvh - 100px);
+  }
+  .launcher {
+    min-height: 44px;
+    font-size: 12px;
+    gap: 7px;
+  }
+  .launcher-mark {
+    width: 28px;
+    height: 28px;
+    font-size: 20px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .launcher {
+    transition: none;
+  }
+}

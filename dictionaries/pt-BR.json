@@ -1050,9 +1050,10 @@
     "installSteps": [
       "Baixe o ZIP e extraia a pasta no seu computador.",
       "Abra chrome://extensions (ou edge://extensions), ative o Modo do desenvolvedor e clique em “Carregar sem compactação”.",
-      "Selecione a pasta extraída. Depois abra um produto na Shopee ou SHEIN, clique na extensão e capture."
+      "Selecione a pasta extraída e autorize o acesso à Shopee e à SHEIN. Abra um produto e clique no menu “Importar para o Gatree” no canto da página.",
+      "Já instalou uma versão anterior? Substitua os arquivos na pasta instalada, clique em “Recarregar” na extensão e atualize as abas das lojas."
     ],
-    "privacy": "A extensão lê somente a página em que você clicar em capturar. Não coleta cookies, senhas nem histórico de navegação. As capturas pendentes ficam no navegador por até 24 horas, enquanto ele estiver aberto.",
+    "privacy": "O menu aparece nas páginas de produto da Shopee e SHEIN. A extensão lê título e fotos quando você abre a captura; não coleta cookies, senhas nem histórico. As capturas pendentes ficam no navegador por até 24 horas, enquanto ele estiver aberto.",
     "affiliateNotice": "O Gatree não gera links de afiliado. Use seu próprio link de divulgação no campo de destino. A captura também pode trazer fotos da variação atual; revise antes de publicar.",
     "receiving": "Recebendo a captura da extensão…",
     "received": "Captura salva como rascunho. Revise as informações abaixo.",
@@ -1066,7 +1067,7 @@
     "cancel": "Cancelar",
     "emptyList": "As capturas recebidas aparecem aqui, prontas para revisar.",
     "emptyTitle": "Seu próximo produto começa no navegador.",
-    "emptyDescription": "Abra a página de um produto na Shopee ou SHEIN e capture pela extensão. Você escolhe as fotos, confere o link e decide em qual árvore publicar.",
+    "emptyDescription": "Abra um produto na Shopee ou SHEIN e clique em “Importar para o Gatree” no canto da página. Escolha as fotos, confira seu link e decida em qual árvore publicar.",
     "draftNotice": "Nada é publicado automaticamente. Cada produto passa pela sua revisão.",
     "reviewTitle": "Revise antes de publicar.",
     "productTitle": "Título do produto",
