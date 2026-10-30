@@ -11,6 +11,7 @@ import { SocialIconsBar } from "./social-icons-bar";
 interface PublicTreeProps {
   tree: Tree & { links: Link[] };
   translations: {
+    shopee: Dictionary["public"]["shopee"];
     instagram: Dictionary["public"]["instagram"];
     poweredBy: string;
     notFound: string;
@@ -71,6 +72,7 @@ export function PublicTree({ tree, translations }: PublicTreeProps) {
             defaultStyle={linkStyle}
             radius={radiusValue}
             instagramTranslations={translations.instagram}
+            productTranslations={translations.shopee}
           />
         ))}
       </div>

@@ -114,6 +114,19 @@
       "newLinkSubtitle": "Add a link to your tree",
       "editLinkSubtitle": "Update the details",
       "type": "Type",
+      "shopee": {
+        "details": "Shopee product",
+        "retry": "Fetch photos",
+        "affiliateHint": "Paste your product or affiliate link. The original URL and its tracking parameters will be preserved when visitors click.",
+        "pasteHint": "Paste a Shopee link to fetch its title and photos automatically.",
+        "loading": "Fetching the product title and photos...",
+        "rateLimit": "Too many requests. Wait a minute before trying again.",
+        "unavailable": "Shopee did not provide a photo automatically. You can upload an image below or try another link for the same product.",
+        "chooseCover": "Choose the cover photo",
+        "photo": "Photo",
+        "invalidUrl": "Enter a valid Shopee link.",
+        "invalidImage": "Choose or upload a valid product photo."
+      },
       "instagramDisplay": {
         "mainUrl": "Main Instagram link",
         "title": "Instagram display",
@@ -771,6 +784,12 @@
     }
   },
   "public": {
+    "shopee": {
+      "open": "View product on Shopee",
+      "photo": "Photo",
+      "previous": "Previous photo",
+      "next": "Next photo"
+    },
     "instagram": {
       "title": "Instagram posts",
       "post": "Instagram post",

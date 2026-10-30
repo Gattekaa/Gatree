@@ -114,6 +114,19 @@
       "newLinkSubtitle": "Adicione um link à sua árvore",
       "editLinkSubtitle": "Atualize as informações",
       "type": "Tipo",
+      "shopee": {
+        "details": "Produto da Shopee",
+        "retry": "Buscar fotos",
+        "affiliateHint": "Cole seu link de produto ou de afiliado. O endereço original e seus parâmetros serão mantidos nos cliques.",
+        "pasteHint": "Cole um link da Shopee para buscar título e fotos automaticamente.",
+        "loading": "Buscando título e fotos do produto...",
+        "rateLimit": "Muitas consultas. Aguarde um minuto para tentar novamente.",
+        "unavailable": "A Shopee não disponibilizou a foto automaticamente. Você pode enviar uma imagem abaixo ou tentar outro link do mesmo produto.",
+        "chooseCover": "Escolha a foto de capa",
+        "photo": "Foto",
+        "invalidUrl": "Informe um link válido da Shopee.",
+        "invalidImage": "Escolha ou envie uma foto válida para o produto."
+      },
       "instagramDisplay": {
         "mainUrl": "Link principal do Instagram",
         "title": "Exibição do Instagram",
@@ -780,6 +793,12 @@
     }
   },
   "public": {
+    "shopee": {
+      "open": "Ver produto na Shopee",
+      "photo": "Foto",
+      "previous": "Foto anterior",
+      "next": "Próxima foto"
+    },
     "instagram": {
       "title": "Publicações no Instagram",
       "post": "Publicação do Instagram",

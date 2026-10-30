@@ -1,3 +1,4 @@
+import { SHOPEE_IMAGE_HOSTS } from "./lib/shopee";
 import type { NextConfig } from "next";
 
 const privateSections =
@@ -8,6 +9,7 @@ const nextConfig: NextConfig = {
   images: {
     qualities: [75, 95],
     remotePatterns: [
+      ...SHOPEE_IMAGE_HOSTS.map(hostname => ({ protocol: "https" as const, hostname, port: "", pathname: "/file/**", search: "" })),
       {
         protocol: "https",
         hostname: "i.imgur.com",

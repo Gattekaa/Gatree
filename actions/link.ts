@@ -5,6 +5,7 @@ import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { serverLinkSchema } from "@/lib/validations";
 import { Prisma, type LinkType } from "@prisma/client";
+import type { ShopeeProductConfig } from "@/lib/shopee";
 import type { InstagramDisplayConfig } from "@/lib/instagram";
 import { revalidatePath } from "next/cache";
 
@@ -19,6 +20,7 @@ export async function createLink(
     textColor?: string | null;
     thumbnail?: string | null;
     instagramConfig?: InstagramDisplayConfig | null;
+    productConfig?: ShopeeProductConfig | null;
     scheduledStart?: string | null;
     scheduledEnd?: string | null;
   }
@@ -35,6 +37,7 @@ export async function createLink(
     icon: data.icon,
     type: data.type || "LINK",
     instagramConfig: data.instagramConfig,
+    productConfig: data.productConfig,
   });
   if (!parsed.success) {
     return { error: "errors.invalidData" };
@@ -67,7 +70,8 @@ export async function createLink(
       position: nextPosition,
       bgColor: appearance.data.bgColor ?? null,
       textColor: appearance.data.textColor ?? null,
-      thumbnail: data.thumbnail || null,
+      thumbnail: parsed.data.productConfig?.images[0] || data.thumbnail || null,
+      productConfig: parsed.data.productConfig ?? Prisma.DbNull,
       instagramConfig: parsed.data.instagramConfig ?? Prisma.DbNull,
       scheduledStart: data.scheduledStart ? new Date(data.scheduledStart) : null,
       scheduledEnd: data.scheduledEnd ? new Date(data.scheduledEnd) : null,
@@ -91,6 +95,7 @@ export async function updateLink(
     textColor?: string | null;
     thumbnail?: string | null;
     instagramConfig?: InstagramDisplayConfig | null;
+    productConfig?: ShopeeProductConfig | null;
     scheduledStart?: string | null;
     scheduledEnd?: string | null;
   }
@@ -110,6 +115,7 @@ export async function updateLink(
     icon: data.icon !== undefined ? data.icon : link.icon,
     type: data.type ?? link.type,
     instagramConfig: data.instagramConfig !== undefined ? data.instagramConfig : link.instagramConfig,
+    productConfig: data.productConfig !== undefined ? data.productConfig : link.productConfig,
   });
   if (!parsed.success) return { error: "errors.invalidData" };
   if (data.url !== undefined) data.url = parsed.data.url;
@@ -132,6 +138,10 @@ export async function updateLink(
     enabled: data.enabled, thumbnail: data.thumbnail,
     bgColor: appearance.data.bgColor, textColor: appearance.data.textColor,
   };
+  if (data.productConfig !== undefined) {
+    prismaData.productConfig = parsed.data.productConfig ?? Prisma.DbNull;
+    if(parsed.data.productConfig) prismaData.thumbnail = parsed.data.productConfig.images[0];
+  }
   if (data.instagramConfig !== undefined) prismaData.instagramConfig = parsed.data.instagramConfig ?? Prisma.DbNull;
   if (data.scheduledStart !== undefined) {
     prismaData.scheduledStart = data.scheduledStart ? new Date(data.scheduledStart) : null;

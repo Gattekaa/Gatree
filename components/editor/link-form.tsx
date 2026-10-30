@@ -17,6 +17,9 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { SOCIAL_BRAND_ICONS } from "@/components/shared/social-brand-icons";
+import { getShopeeProduct, normalizeShopeeUrl, shopeeProductSchema, type ShopeeProductConfig, type ShopeeProductMetadata } from "@/lib/shopee";
+import { useDebounce } from "@/hooks/use-debounce";
+import { useIsFetching } from "@tanstack/react-query";
 import { getInstagramDisplay, instagramDisplaySchema, type InstagramDisplayConfig } from "@/lib/instagram";
 import { normalizeSocialUrl } from "@/lib/social-platforms";
 import { linkFormSchema, type LinkFormInput } from "@/lib/validations";
@@ -29,12 +32,13 @@ import {
   Mail,
   Phone,
   Sparkles,
+  ShoppingBag,
   Trash2,
   Type,
   Upload,
 } from "lucide-react";
 import dynamic from "next/dynamic";
-import { useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import {
@@ -45,6 +49,7 @@ import {
   WhatsAppIcon,
   YouTubeIcon,
 } from "./brand-icons";
+import { ShopeeProductEditor } from "./shopee-product-editor";
 import { InstagramDisplayEditor } from "./instagram-display-editor";
 import { IconPicker } from "./icon-picker";
 import { ImageUploadField } from "./image-upload-field";
@@ -73,6 +78,7 @@ interface LinkFormProps {
     type?: LinkType;
     thumbnail?: string | null;
     instagramConfig?: InstagramDisplayConfig | null;
+    productConfig?: ShopeeProductConfig | null;
     scheduledStart?: string | null;
     scheduledEnd?: string | null;
   }) => Promise<void>;
@@ -95,6 +101,17 @@ export function LinkForm({
   const [instagramMode, setInstagramMode] = useState<"link" | "posts">(() => getInstagramDisplay(link?.instagramConfig) ? "posts" : "link");
   const [instagramPosts, setInstagramPosts] = useState<string[]>(() => getInstagramDisplay(link?.instagramConfig)?.posts || [""]);
   const [instagramPostsError, setInstagramPostsError] = useState<string | null>(null);
+
+  const [shopeeSelected, setShopeeSelected] = useState(() => link?.type === "LINK" && !!normalizeShopeeUrl(link.url) && (link.icon === "shopping-bag" || !!getShopeeProduct(link.productConfig)));
+  const [shopeeMetadata, setShopeeMetadata] = useState<ShopeeProductMetadata | null>(() => {
+    const product = getShopeeProduct(link?.productConfig);
+    const sourceUrl = link && normalizeShopeeUrl(link.url);
+    return product && sourceUrl ? { sourceUrl, title: link.label, images: product.images } : null;
+  });
+  const latestProduct = useRef(shopeeMetadata);
+  const lastImport = useRef("");
+  const autoTitle = useRef("");
+  const autoImage = useRef("");
 
   const LINK_TYPES_TRANSLATED = [
     {
@@ -134,6 +151,10 @@ export function LinkForm({
       category: "links",
     },
 
+    {
+      value: "SHOPEE" as const, label: "Shopee", description: t.shopee.details,
+      icon: ShoppingBag, color: "text-[#ee4d2d]", bg: "bg-[#ee4d2d]/10", category: "links",
+    },
     {
       value: "INSTAGRAM" as const,
       label: t.types.instagram,
@@ -230,15 +251,37 @@ export function LinkForm({
   const type = form.watch("type");
   const label = form.watch("label");
   const url = form.watch("url");
-  const selectedType = instagramSelected ? "INSTAGRAM" : type;
+  const thumbnail = form.watch("thumbnail") || "";
+  const shopeeSource = normalizeShopeeUrl(url);
+  const debouncedShopeeUrl = useDebounce(url,650);
+  const shopeeFetching = useIsFetching({ queryKey: ["shopee-preview", shopeeSource] }) > 0 || (!!shopeeSource && normalizeShopeeUrl(debouncedShopeeUrl) !== shopeeSource);
+  const selectedType = instagramSelected ? "INSTAGRAM" : shopeeSelected ? "SHOPEE" : type;
+  const handleShopeeImport = useCallback((product: ShopeeProductMetadata) => {
+    if (normalizeShopeeUrl(form.getValues("url")) !== product.sourceUrl) return;
+    const key = JSON.stringify(product);
+    if (lastImport.current === key) return;
+    lastImport.current = key;
+    const currentTitle = form.getValues("label");
+    if (product.title && (!currentTitle.trim() || currentTitle === "Shopee" || currentTitle === autoTitle.current)) {
+      form.setValue("label", product.title, { shouldValidate: true }); autoTitle.current = product.title;
+    }
+    const cover = form.getValues("thumbnail") || "";
+    if (!cover || cover === autoImage.current || (latestProduct.current?.sourceUrl !== product.sourceUrl && latestProduct.current?.images.includes(cover))) {
+      form.setValue("thumbnail", product.images[0]); autoImage.current = product.images[0];
+    }
+    latestProduct.current = product;
+    setShopeeMetadata(product);
+  }, [form]);
 
   function selectLinkType(
-    value: LinkFormInput["type"] | "INSTAGRAM",
+    value: LinkFormInput["type"] | "INSTAGRAM" | "SHOPEE",
     onChange: (value: LinkFormInput["type"]) => void,
   ) {
     const isInstagram = value === "INSTAGRAM";
+    const isShopee = value === "SHOPEE";
+    setShopeeSelected(isShopee);
     setInstagramSelected(isInstagram);
-    onChange(isInstagram ? "LINK" : value);
+    onChange(isInstagram || isShopee ? "LINK" : value);
     form.clearErrors("url");
     if (isInstagram) {
       form.setValue("icon", "instagram");
@@ -246,6 +289,10 @@ export function LinkForm({
     } else if (instagramSelected && form.getValues("icon") === "instagram") {
       form.setValue("icon", null);
     }
+    if (isShopee) {
+      form.setValue("icon", "shopping-bag");
+      if (!form.getValues("label").trim()) form.setValue("label", "Shopee");
+    } else if (shopeeSelected && form.getValues("icon") === "shopping-bag") form.setValue("icon", null);
     if (["HEADER", "TEXT"].includes(value)) form.setValue("url", "#");
     else if (form.getValues("url") === "#") form.setValue("url", "");
   }
@@ -258,6 +305,12 @@ export function LinkForm({
       form.setError("url", { type: "validate", message: t.instagramUrlInvalid });
       return;
     }
+    const shopeeUrl = shopeeSelected ? normalizeShopeeUrl(data.url) : null;
+    if (shopeeSelected && !shopeeUrl) { form.setError("url", { type: "validate", message: t.shopee.invalidUrl }); return; }
+    const candidates = shopeeMetadata?.sourceUrl === shopeeUrl ? shopeeMetadata.images : [];
+    const images = [...new Set([data.thumbnail, ...candidates].filter((value): value is string => !!value))].slice(0,8);
+    const product = shopeeSelected && images.length ? shopeeProductSchema.safeParse({ merchant: "shopee", images }) : null;
+    if (product && !product.success) { form.setError("url", { type: "validate", message: t.shopee.invalidImage }); return; }
     const display = instagramSelected && instagramMode === "posts"
       ? instagramDisplaySchema.safeParse({ mode: "posts", posts: instagramPosts }) : null;
     if (display && !display.success) { setInstagramPostsError(t.instagramDisplay.invalidPosts); return; }
@@ -266,11 +319,12 @@ export function LinkForm({
     try {
       await onSubmit({
         label: data.label,
-        url: instagramUrl || (data.type === "HEADER" ? "#" : data.url),
-        icon: instagramSelected ? "instagram" : data.icon || null,
+        url: shopeeUrl || instagramUrl || (data.type === "HEADER" ? "#" : data.url),
+        icon: instagramSelected ? "instagram" : shopeeSelected ? "shopping-bag" : data.icon || null,
         type: data.type,
         thumbnail: data.thumbnail || null,
         instagramConfig: display?.success ? display.data : null,
+        productConfig: product?.success ? product.data : null,
         scheduledStart: data.scheduledStart
           ? new Date(data.scheduledStart).toISOString()
           : null,
@@ -553,6 +607,16 @@ export function LinkForm({
                               wrapperClassName="h-12"
                               className="text-[15px]"
                               {...field}
+                              onChange={(event) => {
+                                field.onChange(event);
+                                const previousProduct = latestProduct.current;
+                                if (shopeeSelected && previousProduct?.sourceUrl !== normalizeShopeeUrl(event.target.value) && previousProduct?.images.includes(form.getValues("thumbnail") || "")) {
+                                  form.setValue("thumbnail", "");
+                                }
+                                if (type === "LINK" && !instagramSelected && normalizeShopeeUrl(event.target.value)) {
+                                  setShopeeSelected(true); form.setValue("icon", "shopping-bag");
+                                }
+                              }}
                             />
                           )}
                         </FormControl>
@@ -563,11 +627,13 @@ export function LinkForm({
                 )}
 
                 {}
+                {shopeeSelected && <ShopeeProductEditor url={url} images={shopeeMetadata?.sourceUrl === shopeeSource ? shopeeMetadata.images : []} selected={thumbnail} onImport={handleShopeeImport} onSelect={(image) => form.setValue("thumbnail",image)} translations={t.shopee} />}
+
                 {instagramSelected && <InstagramDisplayEditor mode={instagramMode} posts={instagramPosts} error={instagramPostsError} translations={t.instagramDisplay}
                   onModeChange={(mode) => { setInstagramMode(mode); setInstagramPostsError(null); }}
                   onPostsChange={(posts) => { setInstagramPosts(posts); setInstagramPostsError(null); }} />}
 
-                {type === "LINK" && !instagramSelected && (
+                {type === "LINK" && !instagramSelected && !shopeeSelected && (
                   <FormField
                     control={form.control}
                     name="icon"
@@ -604,6 +670,7 @@ export function LinkForm({
                         </p>
                         <FormControl>
                           <ThumbnailUpload
+                            kind={shopeeSelected ? "image" : "thumbnail"}
                             value={field.value || ""}
                             onChange={field.onChange}
                             translations={translations}
@@ -692,7 +759,7 @@ export function LinkForm({
                 </button>
                 <button
                   type="submit"
-                  disabled={isSubmitting || !form.formState.isValid}
+                  disabled={isSubmitting || (shopeeSelected && shopeeFetching) || !form.formState.isValid}
                   className="rounded-full inline-flex min-h-11 items-center gap-2 border border-product-accent bg-product-accent px-6 py-2.5 text-[14px] font-medium text-on-primary active:scale-[0.98] disabled:opacity-40 disabled:shadow-none"
                 >
                   {isSubmitting && <Loader2 className="h-4 w-4 animate-spin" />}
@@ -708,10 +775,12 @@ export function LinkForm({
 }
 
 function ThumbnailUpload({
+  kind = "thumbnail",
   value,
   onChange,
   translations,
 }: {
+  kind?: "thumbnail" | "image";
   value: string;
   onChange: (url: string) => void;
   translations: EditorTranslations;
@@ -734,7 +803,7 @@ function ThumbnailUpload({
     try {
       const formData = new FormData();
       formData.append("file", file);
-      formData.append("type", "thumbnail");
+      formData.append("type", kind);
 
       const res = await fetch("/api/upload", {
         method: "POST",
