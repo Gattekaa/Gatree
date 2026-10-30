@@ -3,21 +3,25 @@ import {
   normalizeShopeeUrl,
   normalizeShopeeImage,
   nestedShopeeProductUrl,
+  shopeeProductIdentity,
   SHOPEE_HOSTS,
   SHOPEE_IMAGE_HOSTS,
   type ShopeeProductMetadata,
 } from "@/lib/shopee";
 import { safeMerchantFetch } from "@/lib/safe-merchant-fetch";
+import { lookupShopeeAffiliateProduct } from "@/lib/shopee-affiliate";
 
 type Fetcher = typeof safeMerchantFetch;
 export async function importShopeeProduct(
   input: string,
   fetcher: Fetcher = safeMerchantFetch,
+  findProduct: typeof lookupShopeeAffiliateProduct = lookupShopeeAffiliateProduct,
 ): Promise<ShopeeProductMetadata> {
   const sourceUrl = normalizeShopeeUrl(input);
   if (!sourceUrl) throw new Error("INVALID_URL");
   const deadline = Date.now() + 12000;
   let current = new URL(sourceUrl);
+  let identity = shopeeProductIdentity(sourceUrl);
   let metadata = extractShopeeMetadata(
     nestedShopeeProductUrl(current) || current,
     "",
@@ -39,6 +43,7 @@ export async function importShopeeProduct(
       if (!normalizeShopeeUrl(destination.href))
         throw new Error("INVALID_REDIRECT");
       current = destination;
+      identity = shopeeProductIdentity(current.href) || identity;
       const fallback = extractShopeeMetadata(current, "");
       metadata = {
         title: fallback.title || metadata.title,
@@ -60,10 +65,18 @@ export async function importShopeeProduct(
       const nested = nestedShopeeProductUrl(current);
       if (nested) {
         current = nested;
+        identity = shopeeProductIdentity(current.href) || identity;
         continue;
       }
     }
     break;
+  }
+  if (!metadata.images.length && identity) {
+    const product = await findProduct(identity);
+    metadata = {
+      title: product.title || metadata.title,
+      images: product.images,
+    };
   }
   const images = (
     await Promise.all(

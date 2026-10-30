@@ -97,6 +97,8 @@ Abra [localhost:3000](http://localhost:3000). O comando `db push` acima prepara 
 
 Para utilizar o Imgur, configure `STORAGE_PROVIDER="imgur"` e `IMGUR_CLIENT_ID`. Para habilitar o login com GitHub, preencha `GITHUB_CLIENT_ID` e `GITHUB_CLIENT_SECRET` e cadastre o callback `/api/auth/callback/github` no aplicativo OAuth correspondente.
 
+A importação de produtos da Shopee aceita metadados públicos e tem suporte à Open API de Afiliados para buscar a foto de links comuns. Essa segunda opção exige credenciais e aprovação da Shopee; veja [configuração e limitações](docs/shopee-import.md).
+
 O runtime aceita `GATREE_DATABASE_URL` como conexão alternativa a `DATABASE_URL`. Quando houver `?schema=...` na URL, esse namespace também é passado explicitamente ao adaptador PostgreSQL.
 
 ## Segurança em produção

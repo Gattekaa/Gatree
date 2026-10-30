@@ -78,7 +78,15 @@ export function ShopeeProductEditor({
       )}
       {query.isError && (
         <p role="status" className="text-xs text-ink-subtle">
-          {query.error.message === "RATE_LIMITED" ? t.rateLimit : t.unavailable}
+          {["RATE_LIMITED", "SHOPEE_API_RATE_LIMITED"].includes(
+            query.error.message,
+          )
+            ? t.rateLimit
+            : query.error.message === "SHOPEE_API_NOT_CONFIGURED"
+              ? t.integrationPending
+              : query.error.message === "SHOPEE_PRODUCT_NOT_FOUND"
+                ? t.productNotFound
+                : t.unavailable}
         </p>
       )}
       {!!images.length && (

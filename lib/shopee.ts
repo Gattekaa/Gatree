@@ -104,6 +104,45 @@ export function nestedShopeeProductUrl(url: URL): URL | null {
   return value ? new URL(value) : null;
 }
 
+export interface ShopeeProductIdentity {
+  shopId: string;
+  itemId: string;
+}
+
+export function shopeeProductIdentity(
+  value: string,
+): ShopeeProductIdentity | null {
+  const normalized = normalizeShopeeUrl(value);
+  if (!normalized) return null;
+  let url = new URL(normalized);
+  // Affiliate URLs can wrap a regular product URL without resolving over HTTP.
+  for (let depth = 0; depth < 3; depth++) {
+    if (["shopee.com.br", "www.shopee.com.br"].includes(url.hostname)) {
+      const match =
+        url.pathname.match(/-i\.(\d+)\.(\d+)\/?$/) ||
+        url.pathname.match(/^\/product\/(\d+)\/(\d+)\/?$/);
+      if (match && match.slice(1).every(isShopeeProductId)) {
+        return {
+          shopId: BigInt(match[1]).toString(),
+          itemId: BigInt(match[2]).toString(),
+        };
+      }
+    }
+    const nested = nestedShopeeProductUrl(url);
+    if (!nested) break;
+    url = nested;
+  }
+  return null;
+}
+
+export function isShopeeProductId(value: string): boolean {
+  return (
+    /^\d{1,19}$/.test(value) &&
+    BigInt(value) > BigInt(0) &&
+    BigInt(value) <= BigInt("9223372036854775807")
+  );
+}
+
 export function extractShopeeMetadata(url: URL, html: string) {
   let title: string | null = null;
   const images: string[] = [];

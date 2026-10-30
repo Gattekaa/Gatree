@@ -53,6 +53,25 @@ export async function POST(request: Request) {
       headers: { "Cache-Control": "private, no-store" },
     });
   } catch (error) {
+    const providerStatuses: Record<string, number> = {
+      SHOPEE_API_NOT_CONFIGURED: 503,
+      SHOPEE_API_REJECTED: 502,
+      SHOPEE_API_RATE_LIMITED: 429,
+      SHOPEE_API_UNAVAILABLE: 502,
+      SHOPEE_PRODUCT_NOT_FOUND: 422,
+    };
+    if (
+      error instanceof Error &&
+      Object.hasOwn(providerStatuses, error.message)
+    ) {
+      return NextResponse.json(
+        { error: error.message },
+        {
+          status: providerStatuses[error.message],
+          headers: { "Cache-Control": "private, no-store" },
+        },
+      );
+    }
     const code =
       error instanceof Error &&
       ["INVALID_URL", "INVALID_REDIRECT"].includes(error.message)
