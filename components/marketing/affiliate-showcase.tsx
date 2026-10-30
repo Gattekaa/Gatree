@@ -3,6 +3,7 @@ import { ArrowUpRight } from "lucide-react";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
 import { ProductLayoutDemo } from "./product-layout-demo";
 import { MarketingReveal } from "./reveal";
+import { ExtensionCaptureDemo } from "./extension-capture-demo";
 
 export function AffiliateShowcase({
   content: t,
@@ -69,6 +70,9 @@ export function AffiliateShowcase({
           <ProductLayoutDemo content={t.demo} />
         </MarketingReveal>
       </div>
+      <MarketingReveal className="mx-auto mt-16 max-w-[1120px] border-t border-marketing-border pt-12 md:mt-24 md:pt-16">
+        <ExtensionCaptureDemo locale={localePath === "/en" ? "en" : "pt"} />
+      </MarketingReveal>
     </section>
   );
 }
