@@ -9,6 +9,7 @@ const source = join(root, "extensions/gatree-capture");
 const files = [
   "manifest.json",
   "background.js",
+  "updates.js",
   "bridge.js",
   "extract.js",
   "merchant-context.js",

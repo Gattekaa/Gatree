@@ -4,6 +4,9 @@ globalThis.createGatreeCaptureUI = function createGatreeCaptureUI({
   captureProduct,
   sendCapture,
   onClose,
+  installedVersion = globalThis.chrome?.runtime?.getManifest?.().version || "",
+  checkForUpdates = (force) =>
+    chrome.runtime.sendMessage({ type: "CHECK_UPDATE", force }),
 }) {
   const doc = container.ownerDocument;
   function node(tag, text, attributes = {}) {
@@ -20,7 +23,12 @@ globalThis.createGatreeCaptureUI = function createGatreeCaptureUI({
   const header = node("header");
   header.append(node("span", "g.", { class: "logo", "aria-hidden": "true" }));
   const brand = node("span", "Gatree");
-  brand.append(node("small", "Capturar produto"));
+  brand.append(
+    node(
+      "small",
+      `Capturar produto${installedVersion ? ` · v${installedVersion}` : ""}`,
+    ),
+  );
   header.append(brand);
   if (onClose) {
     const close = node("button", "×", {
@@ -32,6 +40,30 @@ globalThis.createGatreeCaptureUI = function createGatreeCaptureUI({
     header.append(close);
   }
   const main = node("main");
+  const updateNotice = node("aside", "", {
+    class: "update-notice",
+    "aria-label": "Atualização da extensão",
+  });
+  updateNotice.hidden = true;
+  const updateTitle = node("strong");
+  const updateDescription = node("p");
+  const download = node("a", "Baixar atualização ↗", {
+    href: "https://gatree.vercel.app/downloads/gatree-capture.zip",
+    target: "_blank",
+    rel: "noopener noreferrer",
+    class: "update-download",
+  });
+  const instructions = node("details");
+  instructions.append(node("summary", "Como atualizar"));
+  const installSteps = node("ol");
+  for (const text of [
+    "Extraia o ZIP e substitua os arquivos na pasta gatree-capture já instalada.",
+    "Abra a página de extensões do navegador e clique em Recarregar no Gatree.",
+    "Recarregue as abas da Shopee e SHEIN para usar a nova versão.",
+  ])
+    installSteps.append(node("li", text));
+  instructions.append(installSteps);
+  updateNotice.append(updateTitle, updateDescription, download, instructions);
   const heading = node("h1", "Da loja para sua árvore.", {
     id: "gatree-capture-heading",
     tabindex: "-1",
@@ -114,7 +146,18 @@ globalThis.createGatreeCaptureUI = function createGatreeCaptureUI({
     rel: "noopener noreferrer",
     class: "review-link",
   });
+  const updateFooter = node("div", "", { class: "update-footer" });
+  const updateStatus = node("p", "Verificando atualização…", {
+    role: "status",
+  });
+  const updateCheck = node("button", "Verificar", {
+    type: "button",
+    class: "update-check",
+    "aria-label": "Verificar atualização da extensão",
+  });
+  updateFooter.append(updateStatus, updateCheck);
   main.append(
+    updateNotice,
     heading,
     intro,
     progress,
@@ -124,8 +167,50 @@ globalThis.createGatreeCaptureUI = function createGatreeCaptureUI({
     capture,
     note,
     link,
+    updateFooter,
   );
   container.append(header, main);
+
+  let checkingUpdate = false;
+  async function refreshUpdate(force = false) {
+    if (checkingUpdate || disposed) return;
+    checkingUpdate = true;
+    updateCheck.disabled = true;
+    updateStatus.textContent = "Verificando atualização…";
+    try {
+      const result = await checkForUpdates(force);
+      if (disposed) return;
+      const validVersion =
+        typeof result?.latestVersion === "string" &&
+        /^(?:0|[1-9]\d*)(?:\.(?:0|[1-9]\d*)){0,3}$/.test(result.latestVersion);
+      updateNotice.hidden = !(
+        result?.status === "update_available" && validVersion
+      );
+      if (!updateNotice.hidden) {
+        updateTitle.textContent = `Nova versão disponível · v${result.latestVersion}`;
+        updateDescription.textContent = `Você está usando a v${installedVersion}. Baixe e recarregue a extensão para atualizar.`;
+        download.textContent = `Baixar v${result.latestVersion} ↗`;
+        updateStatus.textContent = result.stale
+          ? "Última atualização encontrada. Sem conexão agora."
+          : "Atualização disponível";
+      } else {
+        updateStatus.textContent =
+          result?.status === "up_to_date" && validVersion
+            ? "Você está na versão mais recente"
+            : "Não foi possível verificar agora";
+      }
+    } catch {
+      if (!disposed)
+        updateStatus.textContent = "Não foi possível verificar agora";
+    } finally {
+      checkingUpdate = false;
+      if (!disposed) updateCheck.disabled = false;
+    }
+  }
+  updateCheck.addEventListener("click", () => {
+    void refreshUpdate(true);
+  });
+  void refreshUpdate();
 
   function setState(state) {
     container.setAttribute("data-capture-state", state);
@@ -290,6 +375,7 @@ globalThis.createGatreeCaptureUI = function createGatreeCaptureUI({
   updateSelection();
   return {
     capture: refresh,
+    checkForUpdates: refreshUpdate,
     focus: () => heading.focus({ preventScroll: true }),
     dispose: () => {
       disposed = true;

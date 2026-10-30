@@ -112,14 +112,22 @@ test("empty galleries, login pages and unsupported storefronts return actionable
 async function workerFixture() {
   const listeners = [],
     store = {},
-    tabs = [];
+    tabs = [],
+    versions = {},
+    requests = [],
+    badges = [];
   const chrome = {
     runtime: {
       id: "test",
       getURL: (path) => `chrome-extension://test/${path}`,
+      getManifest: () => ({ version: "0.3.0" }),
       onMessage: { addListener: (fn) => listeners.push(fn) },
     },
     storage: {
+      local: {
+        get: async (key) => ({ [key]: versions[key] }),
+        set: async (value) => Object.assign(versions, value),
+      },
       session: {
         setAccessLevel: async () => {},
         get: async (key) => (key ? { [key]: store[key] } : { ...store }),
@@ -129,6 +137,10 @@ async function workerFixture() {
             (key) => delete store[key],
           ),
       },
+    },
+    action: {
+      setBadgeText: async (value) => badges.push(value.text),
+      setBadgeBackgroundColor: async () => {},
     },
     tabs: {
       create: async (options) => {
@@ -143,16 +155,33 @@ async function workerFixture() {
     ).replace(/^export function /gm, "function ") +
       "\n" +
       (
+        await readFile(new URL("./updates.js", import.meta.url), "utf8")
+      ).replace(/^export function /gm, "function ") +
+      "\n" +
+      (
         await readFile(new URL("./background.js", import.meta.url), "utf8")
-      ).replace(/^import[^\n]+\n/, ""),
-    { chrome, URL, Date, crypto: globalThis.crypto, Error },
+      ).replace(/^import[^\n]+\n/gm, ""),
+    {
+      chrome,
+      URL,
+      Date,
+      crypto: globalThis.crypto,
+      Error,
+      AbortController,
+      setTimeout,
+      clearTimeout,
+      fetch: async (...args) => {
+        requests.push(args);
+        return Response.json({ version: "0.4.0" });
+      },
+    },
   );
   const send = (message, sender) =>
     new Promise((resolve) => {
       const alive = listeners[0](message, { id: "test", ...sender }, resolve);
       if (!alive) resolve(undefined);
     });
-  return { send, store, tabs };
+  return { send, store, tabs, requests, badges };
 }
 test("extension transfer binds the random capture to the opened Gatree tab and deletes it only on ACK", async () => {
   const { send, store, tabs } = await workerFixture();
@@ -349,4 +378,194 @@ test("packaged content scripts are generated from the shared extractor and merch
     ),
   );
   assert.equal(manifest.content_scripts[1].matches.length, 6);
+});
+
+const { parseExtensionVersion, compareExtensionVersions, createUpdateChecker } =
+  await import(
+    "data:text/javascript;base64," +
+      Buffer.from(
+        await readFile(new URL("./updates.js", import.meta.url), "utf8"),
+      ).toString("base64")
+  );
+function updateFixture(options = {}) {
+  const values = {};
+  let time = 10_000_000;
+  let fetcher = async () => Response.json({ version: "0.4.0" });
+  const calls = [];
+  const checkerOptions = {
+    installedVersion: "0.3.0",
+    storage: {
+      get: async (key) => ({ [key]: values[key] }),
+      set: async (value) => Object.assign(values, value),
+    },
+    now: () => time,
+    fetcher: async (...args) => {
+      calls.push(args);
+      return fetcher(...args);
+    },
+    ...options,
+  };
+  return {
+    check: createUpdateChecker(checkerOptions),
+    recreate: () => createUpdateChecker(checkerOptions),
+    calls,
+    advance: (milliseconds) => {
+      time += milliseconds;
+    },
+    respondWith: (handler) => {
+      fetcher = handler;
+    },
+  };
+}
+test("extension versions compare numerically and reject malformed metadata versions", () => {
+  assert.equal(compareExtensionVersions("0.10.0", "0.9.9"), 1);
+  assert.equal(compareExtensionVersions("1", "1.0.0.0"), 0);
+  assert.equal(compareExtensionVersions("0.3.9.1", "0.4.0"), -1);
+  for (const value of [
+    null,
+    {},
+    "",
+    "1.02",
+    "1.0-beta",
+    "65536.0",
+    "1.2.3.4.5",
+    "-1",
+    "<script>",
+  ])
+    assert.equal(parseExtensionVersion(value), null);
+});
+test("update checks coalesce, survive worker restarts, cache for one hour and allow a forced refresh", async () => {
+  const fixture = updateFixture();
+  const [first, second] = await Promise.all([
+    fixture.check(),
+    fixture.check(true),
+  ]);
+  assert.equal(first.status, "update_available");
+  assert.deepEqual(second, first);
+  assert.equal(fixture.calls.length, 1);
+  const [url, options] = fixture.calls[0];
+  assert.equal(
+    url,
+    "https://gatree.vercel.app/downloads/gatree-capture-version.json",
+  );
+  assert.equal(options.credentials, "omit");
+  assert.equal(options.mode, "cors");
+  assert.equal(options.redirect, "error");
+  await fixture.recreate()();
+  assert.equal(fixture.calls.length, 1);
+  await fixture.check(true);
+  assert.equal(fixture.calls.length, 2);
+  fixture.advance(3_600_001);
+  await fixture.check();
+  assert.equal(fixture.calls.length, 3);
+});
+test("offline checks never claim an unknown installation is current and retry after five minutes", async () => {
+  const fixture = updateFixture();
+  fixture.respondWith(async () => {
+    throw Error("offline");
+  });
+  assert.equal((await fixture.check()).status, "unavailable");
+  await fixture.check();
+  assert.equal(fixture.calls.length, 1);
+  await fixture.check(true);
+  assert.equal(fixture.calls.length, 2);
+  fixture.advance(300_001);
+  assert.equal((await fixture.check()).status, "unavailable");
+  assert.equal(fixture.calls.length, 3);
+});
+test("known updates stay visible offline, while a stale current version is not reported as verified", async () => {
+  for (const installedVersion of ["0.3.0", "0.4.0", "0.5.0"]) {
+    const fixture = updateFixture({ installedVersion });
+    const first = await fixture.check();
+    assert.equal(
+      first.status,
+      installedVersion === "0.3.0" ? "update_available" : "up_to_date",
+    );
+    fixture.advance(3_600_001);
+    fixture.respondWith(async () => {
+      throw Error("offline");
+    });
+    const offline = await fixture.check();
+    assert.equal(
+      offline.status,
+      installedVersion === "0.3.0" ? "update_available" : "unavailable",
+    );
+    assert.equal(offline.stale, true);
+  }
+});
+test("invalid, redirected, oversized and non-JSON responses are handled without interrupting the extension", async () => {
+  for (const response of [
+    new Response("<html>error</html>", {
+      headers: { "content-type": "text/html" },
+    }),
+    Response.json({ version: "0.4.0" }, { status: 500 }),
+    Response.json({ version: "4.0.0-beta" }),
+    new Response("not JSON", {
+      headers: { "content-type": "application/json" },
+    }),
+    Response.json({ version: "0.4.0", extra: "x".repeat(1024) }),
+    { ok: true, redirected: true },
+  ]) {
+    const fixture = updateFixture();
+    fixture.respondWith(async () => response);
+    assert.equal((await fixture.check()).status, "unavailable");
+  }
+});
+test("version checks time out and recover when the server becomes available", async () => {
+  const fixture = updateFixture({ timeoutMs: 5 });
+  fixture.respondWith(
+    (url, { signal }) =>
+      new Promise((resolve, reject) => {
+        signal.addEventListener("abort", () => reject(Error("aborted")), {
+          once: true,
+        });
+      }),
+  );
+  assert.equal((await fixture.check()).status, "unavailable");
+  fixture.respondWith(async () => Response.json({ version: "0.4.0" }));
+  assert.equal((await fixture.check(true)).status, "update_available");
+});
+test("version storage failures do not prevent a successful check", async () => {
+  const fixture = updateFixture({
+    storage: {
+      get: async () => {
+        throw Error("storage unavailable");
+      },
+      set: async () => {
+        throw Error("storage unavailable");
+      },
+    },
+  });
+  assert.equal((await fixture.check()).status, "update_available");
+});
+test("worker only checks updates for its popup and supported top-level product pages", async () => {
+  const fixture = await workerFixture();
+  for (const sender of [
+    { url: "https://evil.test/product/1/2", tab: { id: 10 }, frameId: 0 },
+    { url: "https://shopee.com.br/product/1/2", tab: { id: 10 }, frameId: 1 },
+    { url: "https://shopee.com.br/buyer/login", tab: { id: 10 }, frameId: 0 },
+    { id: "forged", url: "chrome-extension://test/popup.html" },
+  ])
+    assert.equal(
+      await fixture.send({ type: "CHECK_UPDATE" }, sender),
+      undefined,
+    );
+  assert.equal(fixture.requests.length, 0);
+  for (const sender of [
+    { url: "chrome-extension://test/popup.html" },
+    { url: "https://shopee.com.br/product/1/2", tab: { id: 10 }, frameId: 0 },
+    {
+      url: "https://br.shein.com/Test-p-123.html",
+      tab: { id: 11 },
+      frameId: 0,
+    },
+  ])
+    assert.equal(
+      (await fixture.send({ type: "CHECK_UPDATE" }, sender)).status,
+      "update_available",
+    );
+  assert.equal(fixture.requests.length, 1);
+  assert.ok(fixture.badges.every((text) => text === "↑"));
+  assert.equal(fixture.tabs.length, 0);
+  assert.equal(Object.keys(fixture.store).length, 0);
 });

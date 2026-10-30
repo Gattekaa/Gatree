@@ -1,6 +1,30 @@
 import { getMerchantProductPage } from "./merchant-context.js";
+import { createUpdateChecker } from "./updates.js";
 const ORIGIN = "https://gatree.vercel.app";
 const TTL = 24 * 60 * 60 * 1000;
+const checkVersion = createUpdateChecker({
+  installedVersion: chrome.runtime.getManifest().version,
+  storage: chrome.storage.local,
+});
+async function getUpdateStatus(force = false) {
+  const result = await checkVersion(force);
+  try {
+    await chrome.action?.setBadgeText({
+      text: result.status === "update_available" ? "↑" : "",
+    });
+    if (result.status === "update_available")
+      await chrome.action?.setBadgeBackgroundColor({ color: "#f2d456" });
+  } catch {
+    /* A missing toolbar surface does not affect the update check. */
+  }
+  return result;
+}
+chrome.runtime.onInstalled?.addListener(() => {
+  void getUpdateStatus(true);
+});
+chrome.runtime.onStartup?.addListener(() => {
+  void getUpdateStatus();
+});
 chrome.storage.session.setAccessLevel({ accessLevel: "TRUSTED_CONTEXTS" });
 
 chrome.runtime.onMessage.addListener((message, sender, respond) => {
@@ -9,6 +33,15 @@ chrome.runtime.onMessage.addListener((message, sender, respond) => {
     !sender.tab && sender.url === chrome.runtime.getURL("popup.html");
   const merchantSender =
     sender.tab && sender.frameId === 0 && getMerchantProductPage(sender.url);
+  if (message?.type === "CHECK_UPDATE" && (popupSender || merchantSender)) {
+    getUpdateStatus(message.force === true).then(respond, () =>
+      respond({
+        status: "unavailable",
+        installedVersion: chrome.runtime.getManifest().version,
+      }),
+    );
+    return true;
+  }
   if (message?.type === "OPEN_REVIEW" && (popupSender || merchantSender)) {
     (async () => {
       const data = message.capture;

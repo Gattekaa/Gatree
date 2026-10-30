@@ -94,6 +94,77 @@ a {
   min-height: 44px;
   margin-top: 4px;
 }
+.update-notice {
+  padding: 12px;
+  margin-bottom: 18px;
+  border: 1px solid #766a30;
+  border-radius: 12px;
+  background: #f2d4560a;
+  font-size: 11px;
+  line-height: 1.65;
+}
+.update-notice strong {
+  color: #f2d456;
+  display: block;
+  font-size: 12px;
+  margin-bottom: 5px;
+}
+.update-notice p {
+  color: #c7cdbb;
+}
+.update-download {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 38px;
+  border-radius: 22px;
+  background: #f2d456;
+  color: #171a11;
+  font-weight: 650;
+  text-decoration: none;
+  margin: 10px 0 6px;
+}
+.update-download:hover {
+  background: #ffe574;
+}
+.update-notice summary {
+  min-height: 32px;
+  padding-top: 6px;
+  cursor: pointer;
+  color: #d4d8c8;
+}
+.update-notice ol {
+  padding-left: 18px;
+  margin: 6px 0 0;
+  color: #c7cdbb;
+}
+.update-notice li + li {
+  margin-top: 6px;
+}
+.update-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 10px;
+  border-top: 1px solid #363a2d;
+}
+.update-footer p {
+  font-size: 10px;
+}
+.update-check {
+  flex-shrink: 0;
+  width: auto;
+  min-height: 36px;
+  padding: 6px 10px;
+  border: 1px solid #414634;
+  background: transparent;
+  color: #d4d8c8;
+  font-size: 10px;
+}
+.update-check:hover {
+  background: #252b1c;
+}
 label,
 legend {
   font-size: 11px;
@@ -268,6 +339,10 @@ fieldset {
 a:focus-visible,
 button:focus-visible,
 input:focus-visible {
+  outline: 2px solid #f2d456;
+  outline-offset: 3px;
+}
+summary:focus-visible {
   outline: 2px solid #f2d456;
   outline-offset: 3px;
 }

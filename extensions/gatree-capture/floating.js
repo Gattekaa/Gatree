@@ -85,6 +85,8 @@ function mountGatreeFloatingCapture({
           onClose: close,
         });
         controller.capture();
+      } else {
+        void controller.checkForUpdates();
       }
       controller.focus();
     });

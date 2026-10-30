@@ -15,7 +15,11 @@ Esta distribuição inicial é um ZIP instalável localmente. A publicação na 
 
 ### Atualizar a versão instalada
 
-Substitua os arquivos dentro da pasta já carregada, clique em **Recarregar** no cartão da extensão em `chrome://extensions` e recarregue as abas das lojas. Confirme eventuais permissões de acesso à Shopee e SHEIN. A versão 0.2.0 adiciona o menu flutuante.
+A partir da versão **0.4.0**, o popup e o painel flutuante consultam a versão publicada ao abrir e avisam quando há uma atualização, com botão de download e instruções. O ícone na barra também recebe um indicador **↑**. É possível usar **Verificar** para consultar novamente. A primeira atualização para 0.4.0 precisa ser feita manualmente para habilitar esses avisos.
+
+Baixe o ZIP, extraia e substitua os arquivos dentro da pasta já carregada. Clique em **Recarregar** no cartão da extensão em `chrome://extensions` ou `edge://extensions` e recarregue as abas das lojas. A instalação sem compactação continua exigindo essa etapa manual; não há OTA de código ou atualização automática da pasta.
+
+A consulta lê apenas `{ "version": "…" }` de `/downloads/gatree-capture-version.json`, sem cookies ou dados do produto. O resultado fica em `storage.local` por uma hora; falhas aguardam cinco minutos antes de uma nova tentativa automática, e o botão **Verificar** permite tentar antes. Uma falha nessa consulta não bloqueia a captura. O JSON público permite CORS, sem alterar o acesso das APIs autenticadas. Nenhum script remoto é carregado ou executado.
 
 ## Rascunhos e links de afiliado
 
@@ -27,6 +31,7 @@ Nada é publicado ao receber a captura. Os rascunhos pertencem à conta autentic
 
 - `activeTab` e `scripting`: leitura temporária da aba após o clique do usuário.
 - `storage.session`: guarda até vinte capturas pendentes por até 24 horas enquanto o navegador permanece aberto. Os dados não são sincronizados com a conta do navegador.
+- `storage.local`: guarda somente a versão publicada e os horários de consulta, para evitar requisições repetidas.
 - Content script em `https://gatree.vercel.app/*`: entrega a captura apenas na rota de afiliados, com UUID e validação da aba criada pela extensão.
 - Content scripts nos seis hosts exatos de Shopee e SHEIN declarados no manifest: mostram o menu apenas em páginas de produto. O título e as fotos só são extraídos ao abrir o painel ou atualizar a captura; não há coleta em segundo plano. Isso exige permissão de acesso persistente a essas lojas para o menu aparecer automaticamente.
 - O painel usa Shadow DOM, estilos isolados, Escape para fechar e uma opção para ocultar o menu no produto atual. Detecta navegações de SPA sem alterar os scripts ou o histórico da loja.
@@ -50,7 +55,8 @@ Fonte: `extensions/gatree-capture`. Sem dependências de runtime ou scripts remo
 - `npm run extension:package`: gera ícones e `public/downloads/gatree-capture.zip` (usa `sharp` e o utilitário `zip`). O pacote tem uma lista explícita de arquivos; não contém `.env`, código do servidor ou testes.
 - `npm test`: testa validação, compatibilidade dos cards antigos, extração em DOMs de teste, vínculo da transferência à aba e expiração/consumo da captura.
 - Migração aditiva: `prisma/migrations/20261030010000_affiliate_drafts/migration.sql`.
-- A extensão distribuída aponta apenas para a origem de produção. Para outro domínio, atualize juntos `manifest.json`, `background.js` e `bridge.js` e gere um novo ZIP.
+- A extensão distribuída aponta apenas para a origem de produção. Para outro domínio, atualize juntos `manifest.json`, `background.js`, `bridge.js`, `capture-ui.js` e `updates.js` e gere um novo ZIP.
+- Para publicar uma atualização, incremente `manifest.json` e execute `npm run extension:package` antes do deploy. O comando gera o ZIP e o JSON de versão a partir do mesmo manifest.
 
 Os testes com DOMs de exemplo não substituem a validação em páginas reais das lojas com a extensão instalada. Nenhuma sessão de loja é exportada ou reaproveitada pelo servidor.
 
