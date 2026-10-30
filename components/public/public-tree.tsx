@@ -5,7 +5,8 @@ import type { BackgroundConfig, LinkStyleConfig } from "@/types";
 import type { Link, Tree } from "@prisma/client";
 import NextLink from "next/link";
 import { AnimatedBackground } from "./animated-background";
-import { PublicLink } from "./public-link";
+import { PublicLinkList } from "./public-link-list";
+import { getProductLayout } from "@/lib/product-layout";
 import { SocialIconsBar } from "./social-icons-bar";
 
 interface PublicTreeProps {
@@ -63,18 +64,15 @@ export function PublicTree({ tree, translations }: PublicTreeProps) {
 
       <SocialIconsBar treeId={tree.id} socialIcons={tree.socialIcons as Array<{ platform: string; url: string }> | null} />
 
-      <div className="mt-8 flex flex-col gap-3">
-        {tree.links.map((link) => (
-          <PublicLink
-            key={link.id}
-            link={link}
-            treeId={tree.id}
-            defaultStyle={linkStyle}
-            radius={radiusValue}
-            instagramTranslations={translations.instagram}
-            productTranslations={translations.shopee}
-          />
-        ))}
+      <div className="mt-8">
+        <PublicLinkList
+          links={tree.links}
+          treeId={tree.id}
+          defaultStyle={linkStyle}
+          radius={radiusValue}
+          productLayout={getProductLayout(tree.productLayout)}
+          translations={translations}
+        />
       </div>
 
       {}

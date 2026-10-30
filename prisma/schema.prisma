@@ -88,6 +88,7 @@ model Tree {
   theme      String? // Nome do tema pré-definido (null = customizado)
   socialIcons Json? // Array de { platform: string, url: string }
   fontFamily  String?
+  productLayout String @default("list")
 
   // SEO
   seoTitle       String?

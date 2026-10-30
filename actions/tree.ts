@@ -1,5 +1,6 @@
 "use server";
 
+import { productLayoutSchema, type ProductLayout } from "@/lib/product-layout";
 import { updateTreeSchema } from "@/lib/validations";
 import { normalizeSocialUrl } from "@/lib/social-platforms";
 import { isAuthError, requireUser } from "@/lib/auth-utils";
@@ -84,6 +85,7 @@ export async function updateTreeAppearance(
     avatar?: string | null;
     background?: BackgroundConfig | null;
     linkStyle?: LinkStyleConfig | null;
+    productLayout?: ProductLayout;
     theme?: string | null;
     fontFamily?: string | null;
     seoTitle?: string | null;
@@ -111,6 +113,7 @@ export async function updateTreeAppearance(
     avatar: z.string().url().nullable().optional(),
     background: z.record(z.string(), z.unknown()).nullable().optional(),
     linkStyle: z.record(z.string(), z.unknown()).nullable().optional(),
+    productLayout: productLayoutSchema.optional(),
     theme: z.string().max(100).nullable().optional(),
     fontFamily: z.string().max(100).nullable().optional(),
     seoTitle: z.string().max(60).nullable().optional(),
@@ -127,6 +130,7 @@ export async function updateTreeAppearance(
   if (data.avatar !== undefined) updateData.avatar = data.avatar;
   if (data.background !== undefined) updateData.background = data.background ?? undefined;
   if (data.linkStyle !== undefined) updateData.linkStyle = data.linkStyle ?? undefined;
+  if (parsed.data.productLayout !== undefined) updateData.productLayout = parsed.data.productLayout;
   if (data.theme !== undefined) updateData.theme = data.theme;
   if (data.fontFamily !== undefined) updateData.fontFamily = data.fontFamily;
   if (data.seoTitle !== undefined) updateData.seoTitle = data.seoTitle;

@@ -778,7 +778,8 @@
     "loadAnalytics": "Erro ao carregar analytics",
     "invalidImage": "Selecione uma imagem válida",
     "imageTooLarge": "Imagem muito grande. Máximo 5MB.",
-    "uploadError": "Erro no upload"
+    "uploadError": "Erro no upload",
+    "saveProductLayout": "Não foi possível salvar a exibição dos produtos."
   },
   "toasts": {
     "treeSaved": "Árvore salva com sucesso",
@@ -889,7 +890,9 @@
       "seo": "SEO",
       "seoDesc": "Título e descrição para buscadores",
       "preview": "Preview",
-      "previewDesc": "Visualizar resultado"
+      "previewDesc": "Visualizar resultado",
+      "products": "Produtos",
+      "productsDesc": "Exibição dos produtos"
     },
     "profile": {
       "title": "Perfil",
@@ -937,6 +940,17 @@
     "seo": {
       "title": "SEO",
       "subtitle": "Otimize como sua página aparece em buscadores e redes sociais"
+    },
+    "products": {
+      "title": "Exibição dos produtos",
+      "description": "Escolha como os produtos aparecem nesta árvore. A alteração é salva automaticamente e vale para os produtos atuais e os próximos.",
+      "list": "Lista",
+      "listHint": "Um card por linha, com fotos grandes e navegação na galeria.",
+      "grid": "Grid",
+      "gridHint": "Dois produtos por linha, com fotos, títulos e links.",
+      "compact": "Compacto",
+      "compactHint": "Botão com a foto de capa na mesma altura e o título ao lado.",
+      "orderHint": "Links comuns e outros blocos mantêm a largura inteira e sua posição. O modo compacto mostra a capa; lista e grid também mostram a galeria."
     }
   },
   "treeCard": {

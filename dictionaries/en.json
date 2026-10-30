@@ -778,7 +778,8 @@
     "loadAnalytics": "Failed to load analytics",
     "invalidImage": "Please select a valid image",
     "imageTooLarge": "Image too large. Maximum 5MB.",
-    "uploadError": "Upload failed"
+    "uploadError": "Upload failed",
+    "saveProductLayout": "Unable to save product layout."
   },
   "toasts": {
     "treeSaved": "Tree saved successfully",
@@ -889,7 +890,9 @@
       "seo": "SEO",
       "seoDesc": "Title and description for search engines",
       "preview": "Preview",
-      "previewDesc": "Preview result"
+      "previewDesc": "Preview result",
+      "products": "Products",
+      "productsDesc": "Product display"
     },
     "profile": {
       "title": "Profile",
@@ -937,6 +940,17 @@
     "seo": {
       "title": "SEO",
       "subtitle": "Optimize how your page appears in search engines and social media"
+    },
+    "products": {
+      "title": "Product display",
+      "description": "Choose how products appear on this tree. Changes are saved automatically and apply to existing and future products.",
+      "list": "List",
+      "listHint": "One full card per row, with large photos and gallery controls.",
+      "grid": "Grid",
+      "gridHint": "Two products per row, with photos, titles and links.",
+      "compact": "Compact",
+      "compactHint": "Button with a cover photo matching its height and the title beside it.",
+      "orderHint": "Regular links and other blocks keep the full width and their position. Compact view shows the cover photo; list and grid also show the gallery."
     }
   },
   "treeCard": {

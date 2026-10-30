@@ -1,5 +1,7 @@
 "use client";
 
+import { getProductLayout, type ProductLayout } from "@/lib/product-layout";
+import { ProductLayoutPicker } from "./product-layout-picker";
 import { updateTree, updateTreeAppearance } from "@/actions/tree";
 import type { EditorTranslations } from "@/app/[lang]/(dashboard)/editor/[slug]/client";
 import {
@@ -29,6 +31,7 @@ import {
   Link2,
   Palette,
   Share2,
+  ShoppingBag,
   Smartphone,
   Sparkles,
   Type,
@@ -59,13 +62,14 @@ interface AppearancePanelProps {
 }
 
 type Section =
-  "profile" | "themes" | "background" | "links" | "fonts" | "seo" | "social";
+  "profile" | "themes" | "background" | "links" | "products" | "fonts" | "seo" | "social";
 
 const SECTION_ICONS = {
   profile: Image,
   themes: Sparkles,
   background: Layers,
   links: Link2,
+  products: ShoppingBag,
   fonts: Type,
   social: Share2,
   seo: Globe,
@@ -74,7 +78,8 @@ const SECTION_ICONS = {
 type AppearancePatch = {
   background?: BackgroundConfig;
   linkStyle?: LinkStyleConfig;
-  theme: string | null;
+  theme?: string | null;
+  productLayout?: ProductLayout;
 };
 interface AppearanceSave {
   data: AppearancePatch;
@@ -178,6 +183,13 @@ export function AppearancePanel({
       color: "text-brutal-green",
     },
     {
+      id: "products" as Section,
+      label: ap.products,
+      icon: SECTION_ICONS.products,
+      description: ap.productsDesc,
+      color: "text-primary",
+    },
+    {
       id: "fonts" as Section,
       label: ap.fonts,
       icon: SECTION_ICONS.fonts,
@@ -239,6 +251,14 @@ export function AppearancePanel({
     enqueueAppearanceSave(treeId, {
       data: { linkStyle: style, theme: null },
       errorMessage: translations.errors.saveLinkStyle,
+    });
+  }
+
+  function handleProductLayoutChange(productLayout: ProductLayout) {
+    publishTreePatch({ productLayout });
+    enqueueAppearanceSave(tree.id, {
+      data: { productLayout },
+      errorMessage: translations.errors.saveProductLayout,
     });
   }
 
@@ -369,7 +389,7 @@ export function AppearancePanel({
                     {translations.editor.customizeSubtitle}
                   </p>
                 </div>
-                <nav className="flex-1 space-y-0.5 p-2">
+                <nav className="min-h-0 flex-1 space-y-0.5 overflow-y-auto p-2">
                   {SECTIONS.map((section) => (
                     <button
                       key={section.id}
@@ -445,6 +465,7 @@ export function AppearancePanel({
                         onAvatarChange={handleAvatarChange}
                         onBackgroundChange={handleBackgroundChange}
                         onLinkStyleChange={handleLinkStyleChange}
+                        onProductLayoutChange={handleProductLayoutChange}
                         onThemeSelect={handleThemeSelect}
                         onSlugSave={handleSlugSave}
                         onSeoSave={handleSeoSave}
@@ -463,7 +484,7 @@ export function AppearancePanel({
                       <button
                         key={section.id}
                         onClick={() => setActiveSection(section.id)}
-                        className={`rounded-xl flex flex-1 flex-col items-center gap-0.5 px-1 py-1.5 text-xs font-medium transition-colors ${
+                        className={`rounded-xl flex min-w-16 shrink-0 flex-1 flex-col items-center gap-0.5 px-1 py-1.5 text-xs font-medium transition-colors ${
                           activeSection === section.id
                             ? "text-primary"
                             : "text-ink-tertiary"
@@ -477,7 +498,7 @@ export function AppearancePanel({
                     ))}
                     <button
                       onClick={() => setActiveSection("preview" as Section)}
-                      className={`rounded-xl flex flex-1 flex-col items-center gap-0.5 px-1 py-1.5 text-xs font-medium transition-colors ${
+                      className={`rounded-xl flex min-w-16 shrink-0 flex-1 flex-col items-center gap-0.5 px-1 py-1.5 text-xs font-medium transition-colors ${
                         (activeSection as string) === "preview"
                           ? "text-primary"
                           : "text-ink-tertiary"
@@ -515,6 +536,7 @@ export function AppearancePanel({
                       onAvatarChange={handleAvatarChange}
                       onBackgroundChange={handleBackgroundChange}
                       onLinkStyleChange={handleLinkStyleChange}
+                      onProductLayoutChange={handleProductLayoutChange}
                       onThemeSelect={handleThemeSelect}
                       onSlugSave={handleSlugSave}
                       onSeoSave={handleSeoSave}
@@ -556,6 +578,7 @@ function SectionContent({
   onAvatarChange,
   onBackgroundChange,
   onLinkStyleChange,
+  onProductLayoutChange,
   onThemeSelect,
   onSlugSave,
   onSeoSave,
@@ -576,6 +599,7 @@ function SectionContent({
   onAvatarChange: (url: string | null) => void;
   onBackgroundChange: (bg: BackgroundConfig) => void;
   onLinkStyleChange: (style: LinkStyleConfig) => void;
+  onProductLayoutChange: (layout: ProductLayout) => void;
   onThemeSelect: (themeId: string) => void;
   onSlugSave: (slug: string) => void;
   onSeoSave: (title: string, desc: string) => Promise<void>;
@@ -704,6 +728,18 @@ function SectionContent({
             </p>
           </div>
           <LinkAppearanceEditor treeId={tree.id} slug={slug} links={links} onLinkChange={onLinkChange} defaults={linkStyle} onDefaultChange={onLinkStyleChange} translations={translations} />
+        </div>
+      );
+
+    case "products":
+      return (
+        <div className="space-y-6">
+          <h3 className="text-lg font-semibold tracking-tight text-ink">{ap.products.title}</h3>
+          <ProductLayoutPicker
+            value={getProductLayout(tree.productLayout)}
+            onChange={onProductLayoutChange}
+            translations={ap.products}
+          />
         </div>
       );
 
@@ -841,6 +877,7 @@ function MiniPhonePreview({
     ...tree,
     background: undefined,
     linkStyle: undefined,
+    productLayout: undefined,
     theme: undefined,
   });
   useEffect(

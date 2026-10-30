@@ -1,0 +1,1 @@
+ALTER TABLE "Tree" ADD COLUMN "productLayout" TEXT NOT NULL DEFAULT 'list';

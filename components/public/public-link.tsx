@@ -1,6 +1,6 @@
 "use client";
 
-import { getProductConfig, normalizeMerchantUrl } from "@/lib/affiliate-product";
+import { getLinkProduct, type ProductLayout } from "@/lib/product-layout";
 import { getInstagramDisplay } from "@/lib/instagram";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
 import { getLinkButtonStyle } from "@/lib/link-style";
@@ -26,6 +26,7 @@ const ProductCard = dynamic(() => import("./product-card"));
 const InstagramPosts = dynamic(() => import("./instagram-posts"));
 
 interface PublicLinkProps {
+  productLayout?: ProductLayout;
   productTranslations?: Dictionary["public"]["shopee"];
   instagramTranslations?: Dictionary["public"]["instagram"];
   link: Link;
@@ -34,7 +35,7 @@ interface PublicLinkProps {
   radius: string;
 }
 
-export function PublicLink({ link, treeId, defaultStyle, radius, instagramTranslations, productTranslations }: PublicLinkProps) {
+export function PublicLink({ link, treeId, defaultStyle, radius, instagramTranslations, productTranslations, productLayout = "list" }: PublicLinkProps) {
   const content = (() => {
     switch (link.type) {
     case "HEADER":
@@ -82,8 +83,8 @@ export function PublicLink({ link, treeId, defaultStyle, radius, instagramTransl
     }
 
     case "LINK": {
-      const product = getProductConfig(link.productConfig);
-      if (product && normalizeMerchantUrl(link.url, product.merchant) && productTranslations) return <ProductCard link={link} product={product} translations={productTranslations} defaultStyle={defaultStyle} radius={radius} />;
+      const product = getLinkProduct(link);
+      if (product && productTranslations) return <ProductCard layout={productLayout} link={link} product={product} translations={productTranslations} defaultStyle={defaultStyle} radius={radius} />;
       const display = link.icon === "instagram" ? getInstagramDisplay(link.instagramConfig) : null;
       if (display && instagramTranslations) return <div className="space-y-3"><StandardLink link={link} treeId={treeId} defaultStyle={defaultStyle} radius={radius} /><InstagramPosts posts={display.posts} linkId={link.id} translations={instagramTranslations} /></div>;
       return <StandardLink link={link} treeId={treeId} defaultStyle={defaultStyle} radius={radius} />;
