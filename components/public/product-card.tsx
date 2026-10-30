@@ -100,7 +100,7 @@ export default function ProductCard({
         target="_blank"
         rel="noopener"
         aria-label={`${t.open}: ${link.label}`}
-        className="block aspect-square shrink-0 bg-white focus-visible:outline-2 focus-visible:outline-offset-[-3px] focus-visible:outline-primary"
+        className={`block shrink-0 overflow-hidden bg-white focus-visible:outline-2 focus-visible:outline-offset-[-3px] focus-visible:outline-primary ${grid ? "h-40 sm:h-52" : "h-64 sm:h-80"}`}
       >
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
