@@ -782,7 +782,10 @@
             "Bolsa de lona",
             "Garrafa térmica"
           ],
-          "open": "Ver produto"
+          "open": "Ver produto",
+          "photo": "Foto",
+          "previous": "Foto anterior",
+          "next": "Próxima foto"
         }
       }
     }

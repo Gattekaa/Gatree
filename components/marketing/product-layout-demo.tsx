@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
+import { ProductCardView } from "@/components/shared/product-card";
 
 export type ProductLayoutDemoContent = {
   label: string;
@@ -11,6 +12,9 @@ export type ProductLayoutDemoContent = {
   hints: { list: string; grid: string; compact: string };
   products: string[];
   open: string;
+  photo: string;
+  previous: string;
+  next: string;
 };
 
 const layouts = ["list", "grid", "compact"] as const;
@@ -74,63 +78,24 @@ export function ProductLayoutDemo({
             data-demo-layout={layout}
             className={
               layout === "grid"
-                ? "grid grid-cols-2 items-start gap-3"
+                ? "grid grid-cols-2 items-stretch gap-3"
                 : "flex flex-col gap-3"
             }
           >
             {t.products.map((title, index) => (
-              <div
+              <ProductCardView
                 key={title}
-                className={
-                  layout === "compact"
-                    ? "flex h-14 items-center gap-3 overflow-hidden rounded-xl bg-[#f2d456] pr-3 text-[#171a11]"
-                    : "min-w-0 overflow-hidden rounded-xl border border-white/10 bg-white/5"
-                }
-              >
-                <div
-                  className={
-                    layout === "compact"
-                      ? "h-full w-14 shrink-0 bg-[#ecece5]"
-                      : "aspect-square bg-[#ecece5]"
-                  }
-                >
-                  {/* Local illustrations keep this example independent of marketplace accounts. */}
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={`/images/product-demo/${images[index]}.svg`}
-                    alt=""
-                    loading="lazy"
-                    decoding="async"
-                    width={320}
-                    height={320}
-                    className="size-full object-contain"
-                  />
-                </div>
-                <div
-                  className={layout === "compact" ? "min-w-0 flex-1" : "p-3"}
-                >
-                  <p
-                    className={`text-xs font-medium leading-5 ${layout === "compact" ? "truncate" : "break-words"}`}
-                  >
-                    {title}
-                  </p>
-                  <p
-                    className={`mt-1 text-[10px] ${layout === "compact" ? "text-[#373c2b]" : "text-[#bfc3b2]"}`}
-                  >
-                    {index === 1 ? "SHEIN" : "Shopee"}
-                  </p>
-                  {layout !== "compact" && (
-                    <span className="mt-3 block rounded-lg bg-[#f2d456] px-2 py-2 text-center text-[10px] font-semibold text-[#171a11]">
-                      {t.open} ↗
-                    </span>
-                  )}
-                </div>
-                {layout === "compact" && (
-                  <span aria-hidden="true" className="text-base">
-                    ↗
-                  </span>
-                )}
-              </div>
+                title={title}
+                merchant={index === 1 ? "SHEIN" : "Shopee"}
+                images={[`/images/product-demo/${images[index]}.svg`]}
+                layout={layout}
+                labels={t}
+                buttonStyle={{
+                  backgroundColor: "#f2d456",
+                  color: "#171a11",
+                  borderRadius: "8px",
+                }}
+              />
             ))}
           </div>
         </div>

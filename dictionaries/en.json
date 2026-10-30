@@ -782,7 +782,10 @@
             "Canvas bag",
             "Insulated bottle"
           ],
-          "open": "View product"
+          "open": "View product",
+          "photo": "Photo",
+          "previous": "Previous photo",
+          "next": "Next photo"
         }
       }
     }
