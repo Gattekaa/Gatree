@@ -44,8 +44,10 @@ const positions = [
 
 export function UniverseScene({
   campaign,
+  profileAddress,
 }: {
   campaign: Dictionary["marketing"]["campaign"];
+  profileAddress: string;
 }) {
   const root = useRef<HTMLElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
@@ -332,7 +334,7 @@ export function UniverseScene({
               data-universe-address
               className="mt-4 rounded-full border border-marketing-accent/30 bg-marketing-accent/10 px-4 py-2 text-xs font-semibold text-marketing-accent-text sm:text-sm"
             >
-              {campaign.universe.address}
+              {profileAddress}
             </p>
           </div>
         </div>

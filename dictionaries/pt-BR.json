@@ -554,7 +554,7 @@
         },
         {
           "q": "Posso usar domínio próprio?",
-          "a": "Ainda não, mas tá no roadmap. Por enquanto, seu link é gatree.app/seu-slug."
+          "a": "Ainda não, mas tá no roadmap. Por enquanto, seu link é {domain}/seu-slug."
         },
         {
           "q": "Quantos links posso ter?",
@@ -724,7 +724,7 @@
         "assembledTitle": "Tudo em um único link.",
         "description": "Sua música, suas ideias, seu trabalho. Reúna o que você faz em uma página com a sua cara.",
         "hint": "Role e veja seu mundo se conectar",
-        "address": "gatree.app/seu-perfil",
+        "address": "{domain}/seu-perfil",
         "nodes": [
           "Música",
           "Vídeos",

@@ -1,4 +1,5 @@
 import type { Dictionary } from "@/lib/i18n/dictionaries";
+import { getAppDomain } from "@/lib/constants";
 import { ChevronDown } from "lucide-react";
 import { AudienceShowcase } from "./audience-showcase";
 import { AffiliateShowcase } from "./affiliate-showcase";
@@ -22,6 +23,7 @@ export function LandingPageContent({
   localePath: string;
 }) {
   const campaign = t.campaign;
+  const appDomain = getAppDomain();
 
   return (
     <>
@@ -34,7 +36,10 @@ export function LandingPageContent({
       />
       <DestinationMarquee content={campaign.marquee} />
 
-      <UniverseScene campaign={campaign} />
+      <UniverseScene
+        campaign={campaign}
+        profileAddress={campaign.universe.address.replace("{domain}", appDomain)}
+      />
 
       <FeatureMotionGrid content={campaign.bento} />
 
@@ -71,7 +76,7 @@ export function LandingPageContent({
                   />
                 </summary>
                 <p className="max-w-xl pb-7 pr-8 text-[15px] leading-[1.8] text-marketing-muted">
-                  {item.a}
+                  {item.a.replace("{domain}", appDomain)}
                 </p>
               </details>
             ))}
