@@ -33,41 +33,33 @@ export function AffiliateReviewSkeleton({ label }: { label: string }) {
       className="rounded-3xl border border-hairline bg-surface-1 p-5 sm:p-7"
     >
       <div aria-hidden="true">
-        <div className="mb-7 space-y-3 border-b border-hairline pb-6">
+        <div className="mb-6 space-y-3 border-b border-hairline pb-5">
           <Placeholder className="h-3 w-28" />
           <Placeholder className="h-7 w-3/4 max-w-72" />
           <Placeholder className="h-4 w-full max-w-96" />
         </div>
-        <div className="space-y-6">
-          <div className="space-y-3">
-            <Placeholder className="h-3 w-28" />
-            <Placeholder className="h-12 w-full rounded-xl" />
-          </div>
-          <div className="space-y-3">
-            <Placeholder className="h-3 w-44" />
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-              {[0, 1, 2, 3].map((index) => (
-                <Placeholder
-                  key={index}
-                  className="aspect-square rounded-2xl"
-                />
+        <div className="grid gap-6 md:grid-cols-[minmax(0,.8fr)_minmax(0,1.2fr)]">
+          <div className="space-y-4">
+            <Placeholder className="h-3 w-32" />
+            <div className="grid grid-cols-2 gap-2">
+              {[0, 1, 2].map((index) => (
+                <Placeholder key={index} className="aspect-square rounded-xl" />
               ))}
             </div>
+            <Placeholder className="h-11 w-3/4" />
           </div>
-          <div className="space-y-3">
-            <Placeholder className="h-3 w-48" />
-            <Placeholder className="h-12 w-full rounded-xl" />
-            <Placeholder className="h-3 w-4/5" />
+          <div className="space-y-5">
+            {[0, 1, 2].map((index) => (
+              <div key={index} className="space-y-3">
+                <Placeholder className="h-3 w-36" />
+                <Placeholder className="h-12 w-full rounded-xl" />
+              </div>
+            ))}
           </div>
-          <Placeholder className="h-20 w-full rounded-2xl" />
-          <div className="space-y-3">
-            <Placeholder className="h-3 w-28" />
-            <Placeholder className="h-12 w-full rounded-xl" />
-          </div>
-          <div className="flex gap-3 border-t border-hairline pt-6">
-            <Placeholder className="h-12 w-44 rounded-full" />
-            <Placeholder className="h-12 w-36 rounded-full" />
-          </div>
+        </div>
+        <div className="mt-6 flex gap-3 border-t border-hairline pt-6">
+          <Placeholder className="h-12 w-44 rounded-full" />
+          <Placeholder className="h-12 w-36 rounded-full" />
         </div>
       </div>
     </section>
@@ -97,7 +89,8 @@ export function AffiliatesPageSkeleton({ label }: { label: string }) {
       >
         <Placeholder className="h-4 w-56" />
       </div>
-      <div className="grid items-start gap-6 xl:grid-cols-[minmax(230px,.7fr)_minmax(0,1.8fr)]">
+      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1.8fr)_minmax(230px,.7fr)]">
+        <AffiliateReviewSkeleton label={label} />
         <div
           aria-hidden="true"
           className="space-y-5 rounded-3xl border border-hairline bg-surface-1 p-5"
@@ -106,7 +99,6 @@ export function AffiliatesPageSkeleton({ label }: { label: string }) {
           <AffiliateDraftRowSkeleton />
           <AffiliateDraftRowSkeleton />
         </div>
-        <AffiliateReviewSkeleton label={label} />
       </div>
     </div>
   );

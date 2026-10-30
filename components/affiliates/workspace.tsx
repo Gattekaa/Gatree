@@ -63,9 +63,22 @@ export function AffiliateWorkspace({
   const [busy, setBusy] = useState(false);
   const [deleting, setDeleting] = useState<string | null>(null);
   const receiving = useRef(false);
+  const reviewRef = useRef<HTMLDivElement>(null);
+  const incomingCapture = useRef(hasIncomingCapture ? captureId : null);
+  const focusedCapture = useRef<string | null>(null);
   const prefix = locale === "en" ? "/en" : "";
   useEffect(() => {
     if (!captureId || !/^[0-9a-f-]{36}$/i.test(captureId)) return;
+    incomingCapture.current = captureId;
+    if (drafts.some((draft) => draft.id === captureId)) {
+      // A restored, account-owned draft no longer needs the browser payload.
+      window.postMessage(
+        { channel: "gatree-capture-v1", type: "SAVED", id: captureId },
+        window.location.origin,
+      );
+      router.replace(`${prefix}/affiliates`, { scroll: false });
+      return;
+    }
     let done = false;
     const request = () =>
       window.postMessage(
@@ -150,6 +163,7 @@ export function AffiliateWorkspace({
     };
   }, [
     captureId,
+    drafts,
     prefix,
     router,
     t.invalidCapture,
@@ -175,6 +189,25 @@ export function AffiliateWorkspace({
     }
   }
   const active = items.find((draft) => draft.id === selected);
+  useEffect(() => {
+    const id = incomingCapture.current;
+    if (
+      !id ||
+      captureLoading ||
+      active?.id !== id ||
+      focusedCapture.current === id
+    )
+      return;
+    focusedCapture.current = id;
+    const review = reviewRef.current;
+    review?.focus({ preventScroll: true });
+    review?.scrollIntoView({
+      block: "start",
+      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
+        ? "auto"
+        : "smooth",
+    });
+  }, [captureLoading, active?.id]);
   return (
     <div className="space-y-8">
       <header className="flex flex-wrap items-end justify-between gap-5">
@@ -240,11 +273,48 @@ export function AffiliateWorkspace({
       </div>
       <div
         aria-busy={captureLoading}
-        className="grid items-start gap-6 xl:grid-cols-[minmax(230px,.7fr)_minmax(0,1.8fr)]"
+        className="grid items-start gap-6 xl:grid-cols-[minmax(0,1.8fr)_minmax(230px,.7fr)]"
       >
+        <div
+          ref={reviewRef}
+          tabIndex={-1}
+          role="region"
+          aria-label={t.reviewTitle}
+          className="min-w-0 scroll-mt-24 focus:outline-none"
+        >
+          {captureLoading ? (
+            <AffiliateReviewSkeleton label={t.receiving} />
+          ) : active ? (
+            <DraftReview
+              key={active.id}
+              draft={active}
+              trees={trees}
+              t={t}
+              prefix={prefix}
+              onSaved={(data) =>
+                setItems((previous) =>
+                  previous.map((item) =>
+                    item.id === active.id ? { ...item, data } : item,
+                  ),
+                )
+              }
+            />
+          ) : (
+            <section className="flex min-h-96 flex-col items-start justify-center rounded-3xl border border-dashed border-hairline-strong px-7 py-12 sm:px-12">
+              <FileImage aria-hidden className="mb-6 size-9 text-primary" />
+              <h2 className="max-w-sm text-2xl font-semibold tracking-tight">
+                {t.emptyTitle}
+              </h2>
+              <p className="mt-4 max-w-lg text-sm leading-7 text-ink-subtle">
+                {t.emptyDescription}
+              </p>
+              <p className="mt-6 text-xs text-ink-tertiary">{t.draftNotice}</p>
+            </section>
+          )}
+        </div>
         <section
           aria-label={t.drafts}
-          className="rounded-3xl border border-hairline bg-surface-1 p-5"
+          className="rounded-3xl border border-hairline bg-surface-1 p-5 xl:sticky xl:top-24 xl:max-h-[75dvh] xl:overflow-y-auto"
         >
           <div className="mb-5 flex items-center justify-between">
             <h2 className="font-semibold">{t.drafts}</h2>
@@ -327,35 +397,6 @@ export function AffiliateWorkspace({
             <p className="text-sm leading-7 text-ink-tertiary">{t.emptyList}</p>
           ) : null}
         </section>
-        {captureLoading ? (
-          <AffiliateReviewSkeleton label={t.receiving} />
-        ) : active ? (
-          <DraftReview
-            key={active.id}
-            draft={active}
-            trees={trees}
-            t={t}
-            prefix={prefix}
-            onSaved={(data) =>
-              setItems((previous) =>
-                previous.map((item) =>
-                  item.id === active.id ? { ...item, data } : item,
-                ),
-              )
-            }
-          />
-        ) : (
-          <section className="flex min-h-96 flex-col items-start justify-center rounded-3xl border border-dashed border-hairline-strong px-7 py-12 sm:px-12">
-            <FileImage aria-hidden className="mb-6 size-9 text-primary" />
-            <h2 className="max-w-sm text-2xl font-semibold tracking-tight">
-              {t.emptyTitle}
-            </h2>
-            <p className="mt-4 max-w-lg text-sm leading-7 text-ink-subtle">
-              {t.emptyDescription}
-            </p>
-            <p className="mt-6 text-xs text-ink-tertiary">{t.draftNotice}</p>
-          </section>
-        )}
       </div>
     </div>
   );
@@ -377,6 +418,7 @@ function DraftReview({
   const [destination, setDestination] = useState(draft.data.destinationUrl);
   const [images, setImages] = useState(draft.data.capture.images);
   const [tree, setTree] = useState(trees[0]?.id || "");
+  const [operation, setOperation] = useState<"save" | "publish" | null>(null);
   const [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
     [saved, setSaved] = useState(false);
@@ -399,6 +441,7 @@ function DraftReview({
     setBusy(true);
     setError("");
     setSaved(false);
+    setOperation(publish ? "publish" : "save");
     try {
       if (publish) {
         const result = await publishAffiliateDraft(draft.id, tree, parsed.data);
@@ -414,6 +457,7 @@ function DraftReview({
       setError(t.saveError);
     } finally {
       setBusy(false);
+      setOperation(null);
     }
   }
   if (published)
@@ -445,10 +489,16 @@ function DraftReview({
     );
   return (
     <section className="rounded-3xl border border-hairline bg-surface-1 p-5 sm:p-7">
-      <header className="mb-7 border-b border-hairline pb-5">
-        <p className="text-xs text-primary">
-          {merchantName[draft.data.capture.merchant]} · {t.draft}
-        </p>
+      <header className="mb-6 border-b border-hairline pb-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="text-xs text-ink-tertiary">
+            {merchantName[draft.data.capture.merchant]} · {t.draft}
+          </p>
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-product-accent/10 px-3 py-1.5 text-xs text-primary">
+            <Check aria-hidden className="size-3.5" />
+            {t.receivedBadge}
+          </span>
+        </div>
         <h2 className="mt-2 text-2xl font-semibold tracking-tight">
           {t.reviewTitle}
         </h2>
@@ -465,83 +515,90 @@ function DraftReview({
       >
         <fieldset
           disabled={busy}
-          className="min-w-0 space-y-6 disabled:opacity-60"
+          className="grid min-w-0 gap-6 disabled:opacity-60 md:grid-cols-[minmax(0,.8fr)_minmax(0,1.2fr)]"
         >
-          <label className="block space-y-2">
-            <span className="text-sm font-medium">{t.productTitle}</span>
-            <input
-              required
-              maxLength={100}
-              value={title}
-              onChange={(e) => {
-                setTitle(e.target.value);
+          <div className="min-w-0 space-y-4">
+            <PhotoPicker
+              images={availableImages}
+              selected={images}
+              onChange={(value) => {
+                setImages(value);
                 setSaved(false);
               }}
-              className={field}
+              labels={t}
             />
-          </label>
-          <PhotoPicker
-            images={availableImages}
-            selected={images}
-            onChange={(value) => {
-              setImages(value);
-              setSaved(false);
-            }}
-            labels={t}
-          />
-          <label className="block space-y-2">
-            <span className="text-sm font-medium">{t.destinationLabel}</span>
-            <input
-              required
-              type="url"
-              maxLength={4096}
-              value={destination}
-              onChange={(e) => {
-                setDestination(e.target.value);
-                setSaved(false);
-              }}
-              className={field}
-            />
-            <span className="block text-xs leading-6 text-ink-tertiary">
-              {t.destinationHint}
-            </span>
-          </label>
-          <div className="rounded-2xl bg-surface-2 p-4">
-            <span className="block text-xs text-ink-tertiary">{t.source}</span>
-            <a
-              href={draft.data.capture.sourceUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="mt-2 block break-all text-xs leading-6 text-ink-subtle underline underline-offset-4"
-            >
-              {draft.data.capture.sourceUrl}
-            </a>
+
+            <details className="border-t border-hairline pt-3">
+              <summary className="flex min-h-11 cursor-pointer items-center text-xs text-ink-tertiary">
+                {t.source}
+              </summary>
+              <a
+                href={draft.data.capture.sourceUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="block break-all pb-2 text-xs leading-6 text-ink-subtle underline underline-offset-4"
+              >
+                {draft.data.capture.sourceUrl}
+              </a>
+            </details>
           </div>
-          <label className="block space-y-2">
-            <span className="text-sm font-medium">{t.treeLabel}</span>
-            <select
-              required
-              value={tree}
-              onChange={(e) => setTree(e.target.value)}
-              className={field}
-            >
-              {!trees.length && <option value="">{t.noTrees}</option>}
-              {trees.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {item.title} /{item.slug}
-                </option>
-              ))}
-            </select>
-          </label>
-          {!trees.length && (
-            <Link
-              href={`${prefix}/dashboard`}
-              className="inline-flex min-h-11 items-center gap-2 text-primary"
-            >
-              {t.createTree}
-              <ArrowUpRight aria-hidden className="size-4" />
-            </Link>
-          )}
+          <div className="min-w-0 space-y-5">
+            <label className="block space-y-2">
+              <span className="text-sm font-medium">{t.productTitle}</span>
+              <input
+                required
+                maxLength={100}
+                value={title}
+                onChange={(e) => {
+                  setTitle(e.target.value);
+                  setSaved(false);
+                }}
+                className={field}
+              />
+            </label>
+            <label className="block space-y-2">
+              <span className="text-sm font-medium">{t.destinationLabel}</span>
+              <input
+                required
+                type="url"
+                maxLength={4096}
+                value={destination}
+                onChange={(e) => {
+                  setDestination(e.target.value);
+                  setSaved(false);
+                }}
+                className={field}
+              />
+              <span className="block text-xs leading-6 text-ink-tertiary">
+                {t.destinationHint}
+              </span>
+            </label>
+            <label className="block space-y-2">
+              <span className="text-sm font-medium">{t.treeLabel}</span>
+              <select
+                required
+                value={tree}
+                onChange={(e) => setTree(e.target.value)}
+                className={field}
+              >
+                {!trees.length && <option value="">{t.noTrees}</option>}
+                {trees.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.title} /{item.slug}
+                  </option>
+                ))}
+              </select>
+            </label>
+            {!trees.length && (
+              <Link
+                href={`${prefix}/dashboard`}
+                className="inline-flex min-h-11 items-center gap-2 text-primary"
+              >
+                {t.createTree}
+                <ArrowUpRight aria-hidden className="size-4" />
+              </Link>
+            )}
+          </div>
         </fieldset>
         {error && (
           <p role="alert" className="text-sm text-error">
@@ -559,15 +616,26 @@ function DraftReview({
             disabled={busy || !trees.length}
             className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-product-accent px-6 font-semibold text-on-primary transition-opacity hover:opacity-85 disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"
           >
-            {busy && <Loader2 aria-hidden className="size-4 animate-spin" />}
+            {busy && operation === "publish" && (
+              <Loader2
+                aria-hidden
+                className="size-4 motion-safe:animate-spin"
+              />
+            )}
             {t.publish}
           </button>
           <button
             type="button"
             disabled={busy}
             onClick={() => submit(false)}
-            className="min-h-12 rounded-full border border-hairline-strong px-5 text-sm font-medium transition-colors hover:bg-surface-2 disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-primary"
+            className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full border border-hairline-strong px-5 text-sm font-medium transition-colors hover:bg-surface-2 disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-primary"
           >
+            {busy && operation === "save" && (
+              <Loader2
+                aria-hidden
+                className="size-4 motion-safe:animate-spin"
+              />
+            )}
             {t.saveDraft}
           </button>
         </div>

@@ -1,4 +1,4 @@
-// Shared by the toolbar popup and the isolated merchant-page widget. No page HTML is inserted.
+// The real popup and floating menu share one capture → photos → review flow.
 globalThis.createGatreeCaptureUI = function createGatreeCaptureUI({
   container,
   captureProduct,
@@ -15,7 +15,8 @@ globalThis.createGatreeCaptureUI = function createGatreeCaptureUI({
   }
   let product,
     busy = false,
-    disposed = false;
+    disposed = false,
+    opened = false;
   const header = node("header");
   header.append(node("span", "g.", { class: "logo", "aria-hidden": "true" }));
   const brand = node("span", "Gatree");
@@ -35,25 +36,43 @@ globalThis.createGatreeCaptureUI = function createGatreeCaptureUI({
     id: "gatree-capture-heading",
     tabindex: "-1",
   });
-  main.append(
-    heading,
-    node(
-      "p",
-      "Escolha as fotos do produto e confira tudo no Gatree antes de publicar.",
-    ),
+  const intro = node(
+    "p",
+    "Escolha as fotos e confira tudo antes de publicar.",
+    { class: "intro" },
   );
-  const capture = node("button", "Capturar fotos do produto", {
-    type: "button",
-    id: "capture",
+  const progress = node("ol", "", {
+    class: "capture-progress",
+    "aria-label": "Etapas da importação",
+  });
+  const steps = ["Captura", "Fotos", "Revisão"].map((text, index) => {
+    const step = node("li");
+    step.append(
+      node("span", String(index + 1), { "aria-hidden": "true" }),
+      node("span", text),
+    );
+    progress.append(step);
+    return step;
   });
   const status = node("p", "", {
     id: "status",
     role: "status",
     "aria-live": "polite",
   });
+  const loading = node("div", "", {
+    class: "capture-skeleton",
+    "aria-hidden": "true",
+  });
+  loading.hidden = true;
+  loading.append(node("div", "", { class: "skeleton-title" }));
+  const loadingPhotos = node("div", "", { class: "skeleton-photos" });
+  for (let index = 0; index < 3; index++) loadingPhotos.append(node("span"));
+  loading.append(loadingPhotos);
   const form = node("form", "", { id: "review" });
   form.hidden = true;
-  const label = node("label", "Título", { for: "gatree-product-title" });
+  const titleLabel = node("label", "Título do produto", {
+    for: "gatree-product-title",
+  });
   const title = node("input", "", {
     id: "gatree-product-title",
     type: "text",
@@ -61,45 +80,99 @@ globalThis.createGatreeCaptureUI = function createGatreeCaptureUI({
     required: "",
   });
   const fieldset = node("fieldset");
+  const count = node("legend", "", { "aria-live": "polite" });
   const photos = node("div", "", { id: "photos" });
   fieldset.append(
-    node("legend", "Selecione até 8 fotos. A primeira será a capa."),
+    count,
     photos,
+    node("p", "Selecione até 8 fotos. A primeira será a capa.", {
+      class: "photo-help",
+    }),
   );
-  const send = node("button", "Revisar no Gatree →", {
-    type: "submit",
-    id: "send",
+  const send = node("button", "", { type: "submit", id: "send" });
+  const sendSpinner = node("span", "", {
+    class: "spinner",
+    "aria-hidden": "true",
   });
-  form.append(
-    label,
-    title,
-    fieldset,
-    send,
-    node(
-      "p",
-      "Você ainda vai escolher a árvore e revisar seu link de afiliado antes de publicar.",
-      { class: "note" },
-    ),
+  sendSpinner.hidden = true;
+  const sendLabel = node("span", "Revisar no Gatree →");
+  send.append(sendSpinner, sendLabel);
+  form.append(titleLabel, title, fieldset, send);
+  const capture = node("button", "Capturar fotos do produto", {
+    type: "button",
+    id: "capture",
+    class: "secondary",
+  });
+  const note = node(
+    "p",
+    "Você escolhe a árvore e confere seu link de afiliado no rascunho. Nada é publicado automaticamente.",
+    { class: "note" },
   );
   const link = node("a", "Abrir área de afiliados ↗", {
     href: "https://gatree.vercel.app/affiliates",
     target: "_blank",
     rel: "noopener noreferrer",
+    class: "review-link",
   });
-  main.append(capture, status, form, link);
+  main.append(
+    heading,
+    intro,
+    progress,
+    status,
+    loading,
+    form,
+    capture,
+    note,
+    link,
+  );
   container.append(header, main);
+
+  function setState(state) {
+    container.setAttribute("data-capture-state", state);
+    const active =
+      state === "ready" ? 1 : state === "sending" || state === "opened" ? 2 : 0;
+    steps.forEach((step, index) => {
+      step.setAttribute(
+        "data-progress",
+        index < active ? "complete" : index === active ? "active" : "pending",
+      );
+      if (index === active) step.setAttribute("aria-current", "step");
+      else step.removeAttribute("aria-current");
+    });
+    loading.hidden = state !== "loading";
+    capture.hidden = state === "loading" || state === "sending";
+    sendSpinner.hidden = state !== "sending";
+    sendLabel.textContent =
+      state === "sending"
+        ? "Abrindo revisão…"
+        : state === "opened"
+          ? "Revisão aberta no Gatree ✓"
+          : "Revisar no Gatree →";
+  }
+  function announce(text, error = false) {
+    status.setAttribute("role", error ? "alert" : "status");
+    status.textContent = text;
+  }
+  function updateSelection() {
+    const selected = photos.querySelectorAll("input:checked").length;
+    count.textContent = `${selected} foto${selected === 1 ? " selecionada" : "s selecionadas"}`;
+    send.disabled = busy || opened || selected === 0;
+  }
   function setBusy(value) {
     busy = value;
     capture.disabled = value;
-    fieldset.disabled = value;
-    title.disabled = value;
-    send.disabled = value;
+    fieldset.disabled = value || opened;
+    title.disabled = value || opened;
+    updateSelection();
   }
   async function refresh() {
     if (busy || disposed) return;
+    opened = false;
+    product = null;
     setBusy(true);
+    setState("loading");
     form.hidden = true;
-    status.textContent = "Lendo as fotos carregadas na página…";
+    announce("Lendo as fotos carregadas na página…");
     try {
       const result = await captureProduct();
       if (disposed) return;
@@ -117,10 +190,11 @@ globalThis.createGatreeCaptureUI = function createGatreeCaptureUI({
         });
         checkbox.checked = index < 8;
         checkbox.addEventListener("change", () => {
-          if (photos.querySelectorAll(":checked").length > 8) {
+          if (photos.querySelectorAll("input:checked").length > 8) {
             checkbox.checked = false;
-            status.textContent = "Selecione no máximo 8 fotos.";
-          }
+            announce("Selecione no máximo 8 fotos.", true);
+          } else announce("");
+          updateSelection();
         });
         const img = node("img", "", {
           src: url,
@@ -128,7 +202,7 @@ globalThis.createGatreeCaptureUI = function createGatreeCaptureUI({
           referrerpolicy: "no-referrer",
         });
         img.addEventListener("error", () => {
-          photo.classList.add("photo-failed");
+          if (disposed) return;
           checkbox.checked = false;
           checkbox.disabled = true;
           img.hidden = true;
@@ -137,18 +211,29 @@ globalThis.createGatreeCaptureUI = function createGatreeCaptureUI({
               class: "photo-error",
             }),
           );
+          photo.classList.add("photo-failed");
+          updateSelection();
         });
-        photo.append(img, checkbox);
+        photo.append(
+          img,
+          checkbox,
+          node("span", "✓", { class: "selection-mark", "aria-hidden": "true" }),
+        );
         photos.append(photo);
       });
       form.hidden = false;
       capture.textContent = "Atualizar fotos";
-      status.textContent = `${result.images.length} foto(s) encontrada(s). Confira se todas pertencem ao produto.`;
+      setState("ready");
+      announce("");
     } catch (error) {
-      if (!disposed)
-        status.textContent =
-          error.message ||
-          "Não foi possível capturar. Espere a galeria carregar e tente novamente.";
+      if (!disposed) {
+        setState("error");
+        capture.textContent = "Tentar capturar novamente";
+        announce(
+          error.message || "Espere a galeria carregar e tente novamente.",
+          true,
+        );
+      }
     } finally {
       if (!disposed) setBusy(false);
     }
@@ -156,15 +241,20 @@ globalThis.createGatreeCaptureUI = function createGatreeCaptureUI({
   capture.addEventListener("click", refresh);
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
-    if (busy || disposed || !product) return;
-    const images = Array.from(photos.querySelectorAll(":checked")).map(
+    if (busy || disposed || opened || !product) return;
+    const images = Array.from(photos.querySelectorAll("input:checked")).map(
       (input) => input.value,
     );
-    if (!images.length) {
-      status.textContent = "Selecione pelo menos uma foto disponível.";
+    if (!images.length || !title.value.trim()) {
+      announce(
+        "Confira o título e selecione pelo menos uma foto disponível.",
+        true,
+      );
       return;
     }
     setBusy(true);
+    setState("sending");
+    announce("Enviando captura para revisar no Gatree…");
     try {
       const response = await sendCapture({
         version: 1,
@@ -178,16 +268,26 @@ globalThis.createGatreeCaptureUI = function createGatreeCaptureUI({
         throw Error(
           response?.error || "Não foi possível enviar. Tente novamente.",
         );
-      status.textContent =
-        "Rascunho enviado. Conclua a revisão na aba do Gatree.";
+      opened = true;
+      setState("opened");
+      capture.textContent = "Capturar novamente";
+      announce(
+        "A revisão foi aberta na aba do Gatree. Aguarde o recebimento e confira seu rascunho por lá.",
+      );
     } catch (error) {
-      if (!disposed)
-        status.textContent =
-          error.message || "Não foi possível enviar. Tente novamente.";
+      if (!disposed) {
+        setState("ready");
+        announce(
+          error.message || "Não foi possível enviar. Tente novamente.",
+          true,
+        );
+      }
     } finally {
       if (!disposed) setBusy(false);
     }
   });
+  setState("idle");
+  updateSelection();
   return {
     capture: refresh,
     focus: () => heading.focus({ preventScroll: true }),

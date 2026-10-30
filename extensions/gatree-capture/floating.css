@@ -11,8 +11,8 @@
   position: absolute;
   bottom: 66px;
   right: 0;
-  width: min(380px, calc(100vw - 32px));
-  max-height: min(680px, calc(100dvh - 100px));
+  width: min(340px, calc(100vw - 32px));
+  max-height: min(620px, calc(100dvh - 100px));
   overflow: auto;
   overscroll-behavior: contain;
   border: 1px solid #414634;
@@ -27,13 +27,13 @@
   top: 0;
   z-index: 1;
   background: #191c13;
-  padding: 16px 20px;
+  padding: 10px 16px;
 }
 .panel main {
-  padding: 20px;
+  padding: 16px;
 }
 .panel h1 {
-  font-size: 24px;
+  font-size: 21px;
 }
 .close {
   width: 36px;

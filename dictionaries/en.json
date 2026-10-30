@@ -1131,7 +1131,7 @@
     "emptyTitle": "Your next product starts in the browser.",
     "emptyDescription": "Open a Shopee or SHEIN product and click “Importar para o Gatree” in the corner of the page. Choose photos, check your link and decide which tree to publish to.",
     "draftNotice": "Nothing is published automatically. Every product needs your review.",
-    "reviewTitle": "Review before publishing.",
+    "reviewTitle": "Review your product.",
     "productTitle": "Product title",
     "selectPhotos": "Product photos — choose up to 8",
     "photo": "Photo",
@@ -1150,6 +1150,7 @@
     "published": "Product published.",
     "publishedDescription": "The card is now on your chosen tree with your selected photos and click tracking.",
     "openEditor": "Open editor",
-    "viewTree": "View tree"
+    "viewTree": "View tree",
+    "receivedBadge": "Capture received"
   }
 }

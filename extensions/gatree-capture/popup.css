@@ -1,7 +1,7 @@
 :root {
   color-scheme: dark;
   font:
-    14px/1.55 system-ui,
+    14px/1.5 system-ui,
     sans-serif;
   background: #141610;
   color: #f4f4ed;
@@ -10,7 +10,7 @@
   box-sizing: border-box;
 }
 body {
-  width: 380px;
+  width: 340px;
   margin: 0;
 }
 header {
@@ -18,119 +18,277 @@ header {
   align-items: center;
   gap: 12px;
   border-bottom: 1px solid #363a2d;
-  padding: 20px 24px;
+  padding: 10px 16px;
   font-weight: 650;
 }
 .logo {
-  font-size: 32px;
-  color: #f1d451;
+  font-size: 26px;
+  color: #f2d456;
   line-height: 1;
 }
 small {
   display: block;
-  font-size: 12px;
-  color: #afb59f;
+  font-size: 11px;
+  color: #aeb59f;
   font-weight: 400;
 }
 main {
-  padding: 24px;
+  padding: 16px;
 }
 h1 {
-  font-size: 26px;
+  font-size: 21px;
   line-height: 1.15;
-  letter-spacing: -1px;
-  margin: 0 0 12px;
+  letter-spacing: -0.7px;
+  margin: 0 0 8px;
 }
 p {
-  color: #afb59f;
-  margin: 0 0 20px;
+  color: #aeb59f;
+  margin: 0;
+}
+.intro {
+  font-size: 12px;
+  line-height: 1.6;
 }
 button {
   border: 0;
   border-radius: 30px;
-  background: #f1d451;
-  color: #15160e;
-  padding: 14px 20px;
+  background: #f2d456;
+  color: #171a11;
+  padding: 11px 16px;
   cursor: pointer;
-  font: 600 14px system-ui;
+  font:
+    600 12px/1.5 system-ui,
+    sans-serif;
   width: 100%;
-  min-height: 46px;
+  min-height: 44px;
 }
 button:hover {
   background: #ffe574;
 }
 button:disabled {
-  opacity: 0.5;
-  cursor: wait;
+  opacity: 0.55;
+  cursor: default;
+}
+#send {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.secondary {
+  margin-top: 10px;
+  border: 1px solid #414634;
+  background: transparent;
+  color: #c7cdbb;
+}
+.secondary:hover {
+  background: #252b1c;
 }
 a {
   color: #d4d8c8;
-  font-size: 12px;
+  font-size: 11px;
+}
+.review-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-top: 4px;
 }
 label,
 legend {
-  font-size: 12px;
-  color: #d4d8c8;
+  font-size: 11px;
+  color: #aeb59f;
 }
-input[type="text"],
-input:not([type]) {
+input[type="text"] {
   background: #20231a;
   border: 1px solid #464b39;
-  border-radius: 12px;
+  border-radius: 10px;
   width: 100%;
-  padding: 12px;
+  padding: 10px 12px;
   color: #f4f4ed;
   font: inherit;
-  margin: 8px 0 20px;
+  font-size: 12px;
+  margin: 6px 0 16px;
+  min-height: 42px;
 }
 fieldset {
   padding: 0;
   border: 0;
-  margin: 0 0 20px;
+  margin: 0 0 14px;
+  min-width: 0;
 }
-#photos {
+#photos,
+.skeleton-photos {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
-  margin-top: 12px;
+  margin-top: 8px;
 }
 .photo {
   position: relative;
+  display: block;
+  overflow: hidden;
+  border-radius: 10px;
+  border: 2px solid transparent;
+  background: #ecece5;
   cursor: pointer;
 }
 .photo img {
+  display: block;
   width: 100%;
   aspect-ratio: 1;
   object-fit: contain;
-  background: white;
-  border: 2px solid transparent;
-  border-radius: 12px;
 }
-.photo:has(:checked) img {
-  border-color: #f1d451;
+.photo:has(:checked) {
+  border-color: #f2d456;
+}
+.photo:has(:focus-visible) {
+  outline: 2px solid #f2d456;
+  outline-offset: 3px;
 }
 .photo input {
   position: absolute;
-  top: 6px;
-  left: 6px;
-  accent-color: #f1d451;
-  width: 18px;
-  height: 18px;
+  top: 5px;
+  right: 5px;
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.selection-mark {
+  pointer-events: none;
+  position: absolute;
+  right: 5px;
+  top: 5px;
+  width: 22px;
+  height: 22px;
+  border: 1px solid #6f7862;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #ecece5;
+  color: transparent;
+  font-size: 13px;
+  font-weight: 700;
+}
+.photo:has(:checked) .selection-mark {
+  border-color: #f2d456;
+  background: #f2d456;
+  color: #171a11;
+}
+.photo:has(input:not(:checked)) img {
+  opacity: 0.5;
+}
+.photo-help {
+  margin-top: 8px;
+  font-size: 10px;
+  line-height: 1.5;
 }
 .note {
-  font-size: 12px;
-  margin: 12px 0 20px;
+  font-size: 11px;
+  line-height: 1.65;
+  margin-top: 14px;
 }
 #status {
-  margin: 14px 0;
-  font-size: 13px;
+  margin: 12px 0;
+  font-size: 12px;
+  line-height: 1.6;
+}
+#status:empty {
+  display: none;
+}
+#status[role="alert"] {
+  color: #ffb49f;
+}
+.capture-progress {
+  display: flex;
+  list-style: none;
+  gap: 8px;
+  padding: 0;
+  margin: 16px 0;
+}
+.capture-progress li {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 5px;
+  padding-bottom: 8px;
+  border-bottom: 2px solid #343b29;
+  color: #838d75;
+  font-size: 10px;
+}
+.capture-progress li > span:first-child {
+  font-size: 9px;
+}
+.capture-progress [data-progress="active"],
+.capture-progress [data-progress="complete"] {
+  color: #f2d456;
+  border-color: #f2d456;
+}
+.skeleton-title,
+.skeleton-photos span {
+  display: block;
+  border-radius: 8px;
+  background: #2b3023;
+  animation: capture-pulse 1.4s ease-in-out infinite;
+}
+.skeleton-title {
+  height: 40px;
+}
+.skeleton-photos span {
+  aspect-ratio: 1;
+}
+.spinner {
+  width: 13px;
+  height: 13px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: capture-spin 0.8s linear infinite;
+}
+[data-capture-state="loading"] #status::before {
+  content: "";
+  display: inline-block;
+  vertical-align: middle;
+  width: 11px;
+  height: 11px;
+  margin-right: 8px;
+  border: 1px solid #f2d456;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: capture-spin 0.8s linear infinite;
+}
+[data-capture-state="opened"] #status {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #f2d45612;
+  color: #e4ce6e;
 }
 a:focus-visible,
 button:focus-visible,
 input:focus-visible {
-  outline: 2px solid #f1d451;
+  outline: 2px solid #f2d456;
   outline-offset: 3px;
 }
 [hidden] {
   display: none !important;
+}
+@keyframes capture-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes capture-pulse {
+  50% {
+    opacity: 0.4;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .spinner,
+  .skeleton-title,
+  .skeleton-photos span,
+  [data-capture-state="loading"] #status::before {
+    animation: none;
+  }
 }

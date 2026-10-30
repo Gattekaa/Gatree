@@ -1,5 +1,5 @@
 import { extractProduct } from "./extract.js";
-createGatreeCaptureUI({
+const controller = createGatreeCaptureUI({
   container: document.body,
   captureProduct: async () => {
     const [tab] = await chrome.tabs.query({
@@ -16,3 +16,5 @@ createGatreeCaptureUI({
   sendCapture: (capture) =>
     chrome.runtime.sendMessage({ type: "OPEN_REVIEW", capture }),
 });
+
+controller.capture();

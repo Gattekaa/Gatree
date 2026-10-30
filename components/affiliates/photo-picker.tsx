@@ -44,7 +44,7 @@ export function PhotoPicker({
       <legend className="mb-3 text-sm font-medium">
         {labels.selectPhotos}
       </legend>
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2">
         {images.map((src, index) => {
           const chosen = selected.includes(src),
             cover = selected[0] === src;
