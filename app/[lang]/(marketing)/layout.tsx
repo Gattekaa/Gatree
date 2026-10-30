@@ -50,12 +50,20 @@ export default async function MarketingLayout({
             <GatreeLogo size="md" className="text-marketing-accent-text" />
             <span className="max-[379px]:hidden">Gatree</span>
           </Link>
-          <Link
-            href="#features"
-            className="hidden text-sm text-marketing-muted transition-colors hover:text-marketing-ink md:block"
-          >
-            {t.nav.features}
-          </Link>
+          <div className="hidden items-center gap-7 text-sm text-marketing-muted md:flex">
+            <Link
+              href="#features"
+              className="inline-flex min-h-11 items-center transition-colors hover:text-marketing-ink"
+            >
+              {t.nav.features}
+            </Link>
+            <Link
+              href="#affiliates"
+              className="inline-flex min-h-11 items-center transition-colors hover:text-marketing-ink"
+            >
+              {t.nav.affiliates}
+            </Link>
+          </div>
           <div className="flex items-center gap-2 lg:gap-4">
             <div className="hidden min-[480px]:block">
               <LanguageSwitcher
@@ -111,6 +119,12 @@ export default async function MarketingLayout({
                 className="inline-flex min-h-11 items-center hover:text-marketing-ink"
               >
                 {t.footer.features}
+              </Link>
+              <Link
+                href="#affiliates"
+                className="inline-flex min-h-11 items-center hover:text-marketing-ink"
+              >
+                {t.nav.affiliates}
               </Link>
               <Link
                 href={`${localePath}/login`}

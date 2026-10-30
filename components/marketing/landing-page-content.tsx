@@ -1,6 +1,7 @@
 import type { Dictionary } from "@/lib/i18n/dictionaries";
 import { ChevronDown } from "lucide-react";
 import { AudienceShowcase } from "./audience-showcase";
+import { AffiliateShowcase } from "./affiliate-showcase";
 import { DestinationMarquee } from "./destination-marquee";
 import { HeroStage } from "./hero-stage";
 import { MarketingReveal } from "./reveal";
@@ -43,6 +44,10 @@ export function LandingPageContent({
         content={campaign.story}
         localePath={localePath}
         ctaLabel={t.nav.startFree}
+      />
+      <AffiliateShowcase
+        content={campaign.affiliates}
+        localePath={localePath}
       />
       <AudienceShowcase content={campaign.audience} />
 

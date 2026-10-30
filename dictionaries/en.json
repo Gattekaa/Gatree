@@ -351,7 +351,7 @@
       "badge": "Smart analytics + 11 link types",
       "headline": "All your links.",
       "headlineHighlight": "One place.",
-      "subtitle": "Create your link tree with full analytics, media embeds, animated backgrounds, and total customization. Free.",
+      "subtitle": "Create your link tree with analytics, media embeds, animated backgrounds and product displays in list, grid or compact layouts. Free.",
       "cta": "Create my tree",
       "ctaSecondary": "See how it works"
     },
@@ -462,7 +462,8 @@
     "nav": {
       "features": "Features",
       "login": "Log in",
-      "startFree": "Get Started Free"
+      "startFree": "Get Started Free",
+      "affiliates": "Affiliates"
     },
     "floatingCards": {
       "viewsToday": "Views today",
@@ -558,6 +559,10 @@
         {
           "q": "How many links can I have?",
           "a": "Unlimited per tree. No hidden paywall."
+        },
+        {
+          "q": "Can I build a storefront with affiliate links?",
+          "a": "Yes. Capture product photos and titles from Shopee and SHEIN with the extension for Chromium browsers, review the draft and enter your own affiliate link. In the tree appearance settings, choose list, grid or compact. The extension requires manual installation using developer mode."
         }
       ]
     },
@@ -736,6 +741,49 @@
         "line2": "starts here.",
         "description": "Sign in with Google or GitHub. Create your tree for free, with no credit card.",
         "cta": "Get started free"
+      },
+      "affiliates": {
+        "eyebrow": "For people who share their finds",
+        "title": "Your products. Your storefront.",
+        "description": "Bring Shopee and SHEIN products to your tree. Capture photos in your browser, review every detail and choose how to present your collection.",
+        "steps": [
+          {
+            "title": "Capture from the product page.",
+            "description": "The extension for Chromium browsers adds a menu to Shopee and SHEIN. Choose which photos to bring to Gatree."
+          },
+          {
+            "title": "Review before publishing.",
+            "description": "Check the title, cover photo and your affiliate link in the draft. Decide which tree the product appears on."
+          },
+          {
+            "title": "Choose your storefront layout.",
+            "description": "A list with large photos, a two-column grid or compact buttons with a matching-height photo. Clicks appear in analytics."
+          }
+        ],
+        "cta": "Build my storefront",
+        "notice": "The extension is installed manually using developer mode. Gatree does not generate affiliate links or publish products without your review.",
+        "demo": {
+          "label": "Try product layouts",
+          "caption": "Interactive preview with illustrative products.",
+          "profile": "Lia’s finds",
+          "bio": "A selection to make everyday life a little lighter.",
+          "layouts": {
+            "list": "List",
+            "grid": "Grid",
+            "compact": "Compact"
+          },
+          "hints": {
+            "list": "Large photos, one product per row.",
+            "grid": "Two products per row, with a photo and title.",
+            "compact": "A cover photo matching the button height."
+          },
+          "products": [
+            "Headphones",
+            "Canvas bag",
+            "Insulated bottle"
+          ],
+          "open": "View product"
+        }
       }
     }
   },

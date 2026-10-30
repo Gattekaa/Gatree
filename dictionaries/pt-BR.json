@@ -351,7 +351,7 @@
       "badge": "Analytics inteligente + 11 tipos de links",
       "headline": "Todos os seus links.",
       "headlineHighlight": "Um só lugar.",
-      "subtitle": "Crie sua árvore de links com analytics completo, embeds de mídia, fundos animados e customização total. Grátis.",
+      "subtitle": "Crie sua árvore de links com analytics, embeds de mídia, fundos animados e vitrine de produtos em lista, grid ou compacto. Grátis.",
       "cta": "Criar minha árvore",
       "ctaSecondary": "Ver como funciona"
     },
@@ -462,7 +462,8 @@
     "nav": {
       "features": "Features",
       "login": "Entrar",
-      "startFree": "Começar Grátis"
+      "startFree": "Começar Grátis",
+      "affiliates": "Afiliados"
     },
     "floatingCards": {
       "viewsToday": "Views hoje",
@@ -558,6 +559,10 @@
         {
           "q": "Quantos links posso ter?",
           "a": "Ilimitados por árvore. Sem paywall escondido."
+        },
+        {
+          "q": "Posso montar uma vitrine com links de afiliado?",
+          "a": "Sim. Capture fotos e títulos de produtos da Shopee e da SHEIN com a extensão para navegadores Chromium, revise o rascunho e informe seu próprio link de afiliado. Na aparência da árvore, escolha lista, grid ou compacto. A extensão usa instalação manual pelo modo do desenvolvedor."
         }
       ]
     },
@@ -736,6 +741,49 @@
         "line2": "começa aqui.",
         "description": "Entre com Google ou GitHub. Crie sua árvore grátis, sem cartão de crédito.",
         "cta": "Começar grátis"
+      },
+      "affiliates": {
+        "eyebrow": "Para quem compartilha achados",
+        "title": "Seus produtos. Sua vitrine.",
+        "description": "Leve produtos da Shopee e da SHEIN para sua árvore. Capture as fotos no navegador, revise cada detalhe e escolha como apresentar sua seleção.",
+        "steps": [
+          {
+            "title": "Capture na página do produto.",
+            "description": "A extensão para navegadores Chromium adiciona um menu na Shopee e na SHEIN. Escolha as fotos que quer levar para o Gatree."
+          },
+          {
+            "title": "Revise antes de publicar.",
+            "description": "Confira o título, a capa e seu link de afiliado no rascunho. Você decide em qual árvore o produto aparece."
+          },
+          {
+            "title": "Escolha o formato da vitrine.",
+            "description": "Lista com fotos grandes, grid com dois produtos por linha ou compacto com foto na altura do botão. Os cliques aparecem no analytics."
+          }
+        ],
+        "cta": "Montar minha vitrine",
+        "notice": "A extensão é instalada manualmente pelo modo do desenvolvedor. O Gatree não gera links de afiliado e não publica produtos sem sua revisão.",
+        "demo": {
+          "label": "Experimentar formatos de produtos",
+          "caption": "Prévia interativa com produtos ilustrativos.",
+          "profile": "Achados da Lia",
+          "bio": "Uma seleção para deixar o dia a dia mais leve.",
+          "layouts": {
+            "list": "Lista",
+            "grid": "Grid",
+            "compact": "Compacto"
+          },
+          "hints": {
+            "list": "Fotos grandes, um produto por linha.",
+            "grid": "Dois produtos por linha, com foto e título.",
+            "compact": "Foto de capa na mesma altura do botão."
+          },
+          "products": [
+            "Fones de ouvido",
+            "Bolsa de lona",
+            "Garrafa térmica"
+          ],
+          "open": "Ver produto"
+        }
       }
     }
   },
