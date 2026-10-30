@@ -24,10 +24,17 @@ import {
   Trash2,
 } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AffiliateDraftRowSkeleton, AffiliateReviewSkeleton } from "./loading";
 import { PhotoPicker } from "./photo-picker";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 type Draft = { id: string; data: AffiliateDraftData };
 type Tree = { id: string; title: string; slug: string };
@@ -418,6 +425,7 @@ function DraftReview({
   const [destination, setDestination] = useState(draft.data.destinationUrl);
   const [images, setImages] = useState(draft.data.capture.images);
   const [tree, setTree] = useState(trees[0]?.id || "");
+  const treeSelectId = useId();
   const [operation, setOperation] = useState<"save" | "publish" | null>(null);
   const [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
@@ -573,22 +581,44 @@ function DraftReview({
                 {t.destinationHint}
               </span>
             </label>
-            <label className="block space-y-2">
-              <span className="text-sm font-medium">{t.treeLabel}</span>
-              <select
+            <div className="space-y-2">
+              <label
+                htmlFor={treeSelectId}
+                className="block text-sm font-medium"
+              >
+                {t.treeLabel}
+              </label>
+              <Select
                 required
                 value={tree}
-                onChange={(e) => setTree(e.target.value)}
-                className={field}
+                onValueChange={setTree}
+                disabled={busy || !trees.length}
               >
-                {!trees.length && <option value="">{t.noTrees}</option>}
-                {trees.map((item) => (
-                  <option key={item.id} value={item.id}>
-                    {item.title} /{item.slug}
-                  </option>
-                ))}
-              </select>
-            </label>
+                <SelectTrigger
+                  id={treeSelectId}
+                  className={`${field} min-w-0 text-left`}
+                >
+                  <SelectValue placeholder={t.noTrees} />
+                </SelectTrigger>
+                <SelectContent
+                  className="product-route w-[var(--radix-select-trigger-width)] max-w-[calc(100vw-2rem)]"
+                  align="start"
+                >
+                  {trees.map((item) => (
+                    <SelectItem
+                      key={item.id}
+                      value={item.id}
+                      className="[&>span:last-child]:min-w-0"
+                      textValue={`${item.title} /${item.slug}`}
+                    >
+                      <span className="block truncate">
+                        {item.title} /{item.slug}
+                      </span>
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
             {!trees.length && (
               <Link
                 href={`${prefix}/dashboard`}
