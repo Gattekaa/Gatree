@@ -55,7 +55,19 @@ Para repetir somente uma faixa, configure `GATREE_BREAKPOINT_RATES` com uma list
 
 ## Escopo local
 
-A suíte rejeita destinos remotos, inclusive a URL de produção do Gatree. O único comando fornecido é `npm run load:local`, com banco e sessão fictícios descartáveis.
+A suíte rejeita destinos remotos, inclusive a URL de produção do Gatree. Os comandos `load:local`, `load:breakpoint` e `test:analytics:local` provisionam banco e dados fictícios descartáveis.
+
+## Verificar paridade de analytics
+
+```sh
+npm run test:analytics:local
+```
+
+Compara a implementação atual com o código anterior à otimização (`853555e`, que precisa existir no histórico Git), usando PostgreSQL real descartável. Não inicia tráfego no site nem lê variáveis de banco de produção. O relatório `analytics-parity.json` fica em `reports/load/<timestamp>/`.
+
+O verificador transpila cópias temporárias dos dois handlers, substitui somente a sessão de autenticação por usuários fictícios e fixa o relógio. Compara status e JSON completos, sem ordenar ou remover campos para esconder diferenças. Exercita períodos, limites inclusivos e milissegundos adjacentes, fusos/DST, dias vazios, valores nulos, cidades codificadas, rankings, cliques sociais, CTR e insights. Também verifica 401/403/404/400, hash de todos os campos dos eventos antes/depois das leituras e visibilidade imediata de um evento novo. As cópias temporárias são removidas ao terminar. Isso valida regras e isolamento de autorização do handler; o fluxo JWT real continua exercitado pelo k6.
+
+Nos patamares de `load:breakpoint`, `eventAudit` concilia eventos armazenados por árvore e link com contadores das respostas válidas do k6, incluindo aquecimento. Eventos inesperados também reprovam a conciliação. Iterações que não chegaram a iniciar ficam em `dropped_iterations`, separadas de perda de eventos. Essa conferência é por origem e quantidade, sem identidade única por requisição; não é prova formal de entrega exatamente uma vez.
 
 ## Interpretar
 

@@ -6,6 +6,7 @@ import {
   getReferrers,
   getRegionBreakdown,
   getTimeSeries,
+  getVisitorStats,
 } from "@/lib/analytics";
 import { auth } from "@/lib/auth";
 import { socialAnalyticsTargets } from "@/lib/social-clicks";
@@ -58,17 +59,21 @@ export async function GET(
     })),
     ...socialAnalyticsTargets(treeId),
   ]);
-  const countViews = (range: typeof current) =>
-    db.analyticsEvent.count({
-      where: {
-        sourceType: "tree_view",
-        sourceId: treeId,
-        createdAt: { gte: range.start, lte: range.end },
-      },
-    });
-  const currentViews = once(() => countViews(current));
-  const previousViews = once(() => countViews(previous));
-  const views = once(() => Promise.all([currentViews(), previousViews()]));
+  const visitors = once(() =>
+    getVisitorStats("tree_view", treeId, { current, previous }),
+  );
+  const currentViews = once(async () => {
+    // The clicks-only endpoint needs just a count, not visitor dimensions.
+    if (metric === "clicks")
+      return db.analyticsEvent.count({
+        where: {
+          sourceType: "tree_view",
+          sourceId: treeId,
+          createdAt: { gte: current.start, lte: current.end },
+        },
+      });
+    return (await visitors()).totalViews;
+  });
   const clicks = once(async () => {
     const linkIds = (await targets()).map((link) => link.id);
     return Promise.all(
@@ -87,22 +92,10 @@ export async function GET(
   });
 
   async function buildOverview(): Promise<AnalyticsOverview> {
-    const [viewCounts, clickGroups, uniqueGroups, topLinkClicks, links] =
-      await Promise.all([
-        views(),
+    const [visitorStats, clickGroups, topLinkClicks, links] = await Promise.all(
+      [
+        visitors(),
         clicks(),
-        Promise.all(
-          [current, previous].map((range) =>
-            db.analyticsEvent.groupBy({
-              by: ["country", "device", "browser"],
-              where: {
-                sourceType: "tree_view",
-                sourceId: treeId,
-                createdAt: { gte: range.start, lte: range.end },
-              },
-            }),
-          ),
-        ),
         targets().then((links) =>
           db.analyticsEvent.groupBy({
             by: ["sourceId"],
@@ -118,9 +111,10 @@ export async function GET(
           }),
         ),
         targets(),
-      ]);
-    const [viewsCurrent, viewsPrevious] = viewCounts;
-    const [uniqueCurrent, uniquePrevious] = uniqueGroups;
+      ],
+    );
+    const { totalViews: viewsCurrent, totalViewsPrevious: viewsPrevious } =
+      visitorStats;
     const [clicksCurrent, clicksPrevious] = clickGroups.map((groups) =>
       groups.reduce((total, group) => total + group._count.id, 0),
     );
@@ -136,8 +130,8 @@ export async function GET(
     return {
       totalViews: viewsCurrent,
       totalViewsPrevious: viewsPrevious,
-      uniqueVisitors: uniqueCurrent.length,
-      uniqueVisitorsPrevious: uniquePrevious.length,
+      uniqueVisitors: visitorStats.uniqueVisitors,
+      uniqueVisitorsPrevious: visitorStats.uniqueVisitorsPrevious,
       totalClicks: clicksCurrent,
       totalClicksPrevious: clicksPrevious,
       avgCTR: Math.round(avgCTR * 10) / 10,

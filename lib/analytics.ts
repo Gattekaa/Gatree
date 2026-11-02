@@ -20,6 +20,71 @@ import {
   subDays,
 } from "date-fns";
 
+const analyticsTable = Prisma.raw(
+  `"${databaseSchema.replaceAll('"', '""')}"."AnalyticsEvent"`,
+);
+let timezoneCache: { setting: string | undefined; zone: string } | undefined;
+function serverTimezone() {
+  if (!timezoneCache || timezoneCache.setting !== process.env.TZ) {
+    timezoneCache = {
+      setting: process.env.TZ,
+      zone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+    };
+  }
+  return timezoneCache.zone;
+}
+function within(range: PeriodRange) {
+  return Prisma.sql`"createdAt" >= ${range.start.toISOString()}::timestamp
+    AND "createdAt" <= ${range.end.toISOString()}::timestamp`;
+}
+function combinedRange(
+  current: PeriodRange,
+  previous: PeriodRange,
+): PeriodRange {
+  return {
+    start: new Date(
+      Math.min(current.start.getTime(), previous.start.getTime()),
+    ),
+    end: new Date(Math.max(current.end.getTime(), previous.end.getTime())),
+  };
+}
+
+// One scan returns both view totals and the existing distinct-dimension metric.
+// Grouping the tuple preserves the all-null group counted by Prisma groupBy.
+export async function getVisitorStats(
+  sourceType: string,
+  sourceId: string,
+  { current, previous }: ReturnType<typeof getPeriodRange>,
+) {
+  const [row] = await db.$queryRaw<
+    {
+      totalViews: bigint;
+      totalViewsPrevious: bigint;
+      uniqueVisitors: bigint;
+      uniqueVisitorsPrevious: bigint;
+    }[]
+  >(Prisma.sql`
+    SELECT coalesce(sum("currentCount"), 0)::bigint AS "totalViews",
+      coalesce(sum("previousCount"), 0)::bigint AS "totalViewsPrevious",
+      count(*) FILTER (WHERE "currentCount" > 0) AS "uniqueVisitors",
+      count(*) FILTER (WHERE "previousCount" > 0) AS "uniqueVisitorsPrevious"
+    FROM (
+      SELECT count(*) FILTER (WHERE ${within(current)}) AS "currentCount",
+        count(*) FILTER (WHERE ${within(previous)}) AS "previousCount"
+      FROM ${analyticsTable}
+      WHERE "sourceType" = ${sourceType} AND "sourceId" = ${sourceId}
+        AND ${within(combinedRange(current, previous))}
+      GROUP BY "country", "device", "browser"
+    ) visitor_groups
+  `);
+  return {
+    totalViews: Number(row.totalViews),
+    totalViewsPrevious: Number(row.totalViewsPrevious),
+    uniqueVisitors: Number(row.uniqueVisitors),
+    uniqueVisitorsPrevious: Number(row.uniqueVisitorsPrevious),
+  };
+}
+
 export function getPeriodRange(
   period: Period,
   customRange?: PeriodRange,
@@ -221,14 +286,6 @@ export async function getTimeSeries(
 
   // Prisma DateTime is stored as a UTC timestamp without time zone. Bucket in
   // the server's local zone, as date-fns did, including DST transitions.
-  const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-  const table = Prisma.raw(
-    `"${databaseSchema.replaceAll('"', '""')}"."AnalyticsEvent"`,
-  );
-  const start = new Date(
-    Math.min(current.start.getTime(), previous.start.getTime()),
-  );
-  const end = new Date(Math.max(current.end.getTime(), previous.end.getTime()));
   const buckets = await db.$queryRaw<
     {
       day: string;
@@ -236,16 +293,16 @@ export async function getTimeSeries(
       previousCount: bigint;
     }[]
   >(Prisma.sql`
-    SELECT to_char(("createdAt" AT TIME ZONE 'UTC') AT TIME ZONE ${timezone}, 'YYYY-MM-DD') AS day,
-      count(*) FILTER (WHERE "createdAt" >= ${current.start.toISOString()}::timestamp
-        AND "createdAt" <= ${current.end.toISOString()}::timestamp) AS "currentCount",
-      count(*) FILTER (WHERE "createdAt" >= ${previous.start.toISOString()}::timestamp
-        AND "createdAt" <= ${previous.end.toISOString()}::timestamp) AS "previousCount"
-    FROM ${table}
-    WHERE "sourceType" = ${sourceType} AND "sourceId" = ${sourceId}
-      AND "createdAt" >= ${start.toISOString()}::timestamp
-      AND "createdAt" <= ${end.toISOString()}::timestamp
-    GROUP BY day
+    SELECT to_char(day, 'YYYY-MM-DD') AS day, "currentCount", "previousCount"
+    FROM (
+      SELECT (("createdAt" AT TIME ZONE 'UTC') AT TIME ZONE ${serverTimezone()})::date AS day,
+        count(*) FILTER (WHERE ${within(current)}) AS "currentCount",
+        count(*) FILTER (WHERE ${within(previous)}) AS "previousCount"
+      FROM ${analyticsTable}
+      WHERE "sourceType" = ${sourceType} AND "sourceId" = ${sourceId}
+        AND ${within(combinedRange(current, previous))}
+      GROUP BY 1
+    ) daily
   `);
 
   const days = eachDayOfInterval({ start: current.start, end: current.end });

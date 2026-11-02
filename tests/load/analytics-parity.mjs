@@ -25,6 +25,11 @@ async function compile(name, file, reference = false) {
       /import \{ auth \} from "@\/lib\/auth";/g,
       "const auth = async () => globalThis.__paritySession;",
     );
+  if (name === "db")
+    source = source.replace(
+      "const pool = new Pool(",
+      "const pool = globalThis.__parityPool = new Pool(",
+    );
   let output = ts.transpileModule(source, {
     compilerOptions: {
       target: ts.ScriptTarget.ES2022,
@@ -328,5 +333,6 @@ try {
 } finally {
   globalThis.Date = RealDate;
   await db.$disconnect();
+  await globalThis.__parityPool?.end();
   await rm(scratch, { recursive: true, force: true });
 }
