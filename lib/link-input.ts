@@ -1,12 +1,12 @@
 import { z } from "zod";
 import { linkAppearanceSchema } from "./link-appearance";
 import { imageLocationSchema } from "./tree-appearance";
-import { serverLinkSchema } from "./validations";
+import { serverLinkFields } from "./validations";
 
 // Validate the complete public input before building any Prisma write. Cross-field
 // URL/product rules still run on the effective link in serverLinkSchema.
 const fields = {
-  ...serverLinkSchema.shape,
+  ...serverLinkFields,
   ...linkAppearanceSchema.shape,
   thumbnail: z
     .union([z.literal(""), imageLocationSchema])

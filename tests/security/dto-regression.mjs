@@ -578,6 +578,120 @@ try {
       );
     },
   );
+  for (const type of ["LINK", "IMAGE"]) {
+    for (const url of [
+      "javascript://example.invalid/%0Adocument.documentElement.dataset.xss='executed'",
+      "JaVaScRiPt://example.invalid/a",
+      "java\tscript://example.invalid/a",
+      "data://example.invalid/a",
+      "vbscript://example.invalid/a",
+      "ftp://example.invalid/a",
+      "https:/example.invalid/a",
+      "//example.invalid/a",
+      "https://user:password@example.invalid/a",
+    ]) {
+      await check(
+        `${type} URL scheme rejected on create/update: ${JSON.stringify(url)}`,
+        async () => {
+          const before = await fingerprint();
+          assert.equal(
+            (
+              await links.createLink("k6-tree-0", {
+                label: "URL audit",
+                type,
+                url,
+              })
+            ).error,
+            "errors.invalidData",
+          );
+          assert.equal(
+            (await links.updateLink("k6-link-0-19", { type, url })).error,
+            "errors.invalidData",
+          );
+          assert.equal(
+            await fingerprint(),
+            before,
+            "Rejected URLs must not cause any write",
+          );
+        },
+      );
+    }
+  }
+  await check(
+    "create/update persist the validated URL without rewriting tracking bytes",
+    async () => {
+      const input =
+        "example.invalid/path?affiliate=a%2Fb&sub_id=1+2&x=%2f#photo";
+      const created = await links.createLink("k6-tree-0", {
+        label: "URL",
+        url: input,
+      });
+      assert.equal(created.url, "https://" + input);
+      assert.equal(
+        (await db.link.findUnique({ where: { id: created.id } })).url,
+        "https://" + input,
+      );
+      const changed = await links.updateLink(created.id, {
+        url: "  https://example.invalid/new?x=%2f&x=+&a=%26#photo  ",
+      });
+      assert.equal(
+        changed.url,
+        "https://example.invalid/new?x=%2f&x=+&a=%26#photo",
+      );
+      const partial = await links.updateLink(created.id, {
+        label: "Partial patch",
+      });
+      assert.equal(partial.url, changed.url);
+      const image = await links.updateLink(created.id, {
+        type: "IMAGE",
+        url: "example.invalid/image.png?x=%2f",
+      });
+      assert.equal(image.url, "https://example.invalid/image.png?x=%2f");
+      const media = await links.createLink("k6-tree-0", {
+        label: "YouTube",
+        type: "YOUTUBE",
+        url: "www.youtube.com/watch?v=abcdefghijk",
+      });
+      assert.equal(media.url, "https://www.youtube.com/watch?v=abcdefghijk");
+      const productUrl =
+        capture.destinationUrl + "?affiliate=a%2Fb&sub_id=1+2&x=%2f#photo";
+      const product = await links.createLink("k6-tree-0", {
+        label: "Product",
+        url: productUrl,
+        productConfig: {
+          merchant: "shein",
+          sourceUrl: capture.capture.sourceUrl,
+          images: capture.capture.images,
+        },
+      });
+      assert.equal(product.url, productUrl);
+      assert.equal(
+        (await links.updateLink(product.id, { label: "New label" })).url,
+        productUrl,
+      );
+    },
+  );
+  await check(
+    "a type-only edit cannot activate a stored unsafe URL",
+    async () => {
+      const header = await links.createLink("k6-tree-0", {
+        label: "Header",
+        type: "HEADER",
+        url: "javascript://example.invalid/a",
+      });
+      const before = await fingerprint();
+      assert.equal(
+        (await links.updateLink(header.id, { type: "LINK" })).error,
+        "errors.invalidData",
+      );
+      assert.equal(await fingerprint(), before);
+      const valid = await links.updateLink(header.id, {
+        type: "LINK",
+        url: "example.invalid/path",
+      });
+      assert.equal(valid.url, "https://example.invalid/path");
+    },
+  );
   const result = {
     source,
     scope:
@@ -587,6 +701,9 @@ try {
     invalidWritesRejected: true,
     ownershipEnforced: true,
     validEditorInputsAccepted: true,
+    urlSchemesRejected: true,
+    validatedUrlPersisted: true,
+    affiliateParametersPreserved: true,
   };
   await writeFile(
     join(output, "dto-regression.json"),

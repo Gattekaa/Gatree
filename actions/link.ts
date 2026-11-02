@@ -161,7 +161,7 @@ export async function updateLink(
 
   const prismaData: Prisma.LinkUpdateInput = {
     label: values.label,
-    url: values.url,
+    url: parsed.data.url,
     icon: values.icon,
     type: values.type,
     enabled: values.enabled,

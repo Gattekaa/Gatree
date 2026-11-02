@@ -1,6 +1,7 @@
 import type { LinkType } from "@prisma/client";
 
 import { matchesHostname } from "@/lib/security-policy";
+import { normalizeHttpUrl } from "@/lib/http-url";
 
 const ALLOWED_PROTOCOLS = ["http:", "https:"];
 
@@ -9,9 +10,8 @@ const PHONE_REGEX = /^[\d\s+()-]+$/;
 
 export function validateLinkUrl(
   url: string,
-  type: LinkType
+  type: LinkType,
 ): { valid: true; sanitized: string } | { valid: false; error: string } {
-
   if (type === "HEADER" || type === "TEXT") {
     return { valid: true, sanitized: url || "" };
   }
@@ -32,13 +32,16 @@ export function validateLinkUrl(
     case "PHONE":
     case "WHATSAPP":
       if (!PHONE_REGEX.test(trimmed)) {
-        return { valid: false, error: "Número inválido. Use apenas dígitos, +, e espaços." };
+        return {
+          valid: false,
+          error: "Número inválido. Use apenas dígitos, +, e espaços.",
+        };
       }
       return { valid: true, sanitized: trimmed };
 
     case "YOUTUBE": {
-      const ytUrl = ensureProtocol(trimmed);
-      if (!isValidHttpUrl(ytUrl)) {
+      const ytUrl = normalizeHttpUrl(url);
+      if (ytUrl === null) {
         return { valid: false, error: "URL inválida" };
       }
       try {
@@ -53,8 +56,8 @@ export function validateLinkUrl(
     }
 
     case "SPOTIFY": {
-      const spUrl = ensureProtocol(trimmed);
-      if (!isValidHttpUrl(spUrl)) {
+      const spUrl = normalizeHttpUrl(url);
+      if (spUrl === null) {
         return { valid: false, error: "URL inválida" };
       }
       try {
@@ -69,8 +72,8 @@ export function validateLinkUrl(
     }
 
     case "SOUNDCLOUD": {
-      const scUrl = ensureProtocol(trimmed);
-      if (!isValidHttpUrl(scUrl)) {
+      const scUrl = normalizeHttpUrl(url);
+      if (scUrl === null) {
         return { valid: false, error: "URL inválida" };
       }
       try {
@@ -85,13 +88,19 @@ export function validateLinkUrl(
     }
 
     case "MAP": {
-      const mapUrl = ensureProtocol(trimmed);
-      if (!isValidHttpUrl(mapUrl)) {
+      const mapUrl = normalizeHttpUrl(url);
+      if (mapUrl === null) {
         return { valid: false, error: "URL inválida" };
       }
       try {
         const parsed = new URL(mapUrl);
-        if (!matchesHostname(parsed.hostname, ["google.com", "google.com.br", "maps.app.goo.gl"])) {
+        if (
+          !matchesHostname(parsed.hostname, [
+            "google.com",
+            "google.com.br",
+            "maps.app.goo.gl",
+          ])
+        ) {
           return { valid: false, error: "URL deve ser do Google Maps" };
         }
       } catch {
@@ -103,8 +112,8 @@ export function validateLinkUrl(
     case "IMAGE":
     case "LINK":
     default: {
-      const finalUrl = ensureProtocol(trimmed);
-      if (!isValidHttpUrl(finalUrl)) {
+      const finalUrl = normalizeHttpUrl(url);
+      if (finalUrl === null) {
         return { valid: false, error: "URL inválida. Use http:// ou https://" };
       }
       return { valid: true, sanitized: finalUrl };
@@ -115,22 +124,33 @@ export function validateLinkUrl(
 export function isAllowedRedirectUrl(url: string): boolean {
   try {
     const parsed = new URL(url);
-    return ALLOWED_PROTOCOLS.includes(parsed.protocol) && !parsed.username && !parsed.password;
+    return (
+      ALLOWED_PROTOCOLS.includes(parsed.protocol) &&
+      !parsed.username &&
+      !parsed.password
+    );
   } catch {
     return false;
   }
 }
 
-export function sanitizeEmbedUrl(url: string, type: "youtube" | "spotify" | "soundcloud" | "map" | "image"): string | null {
+export function sanitizeEmbedUrl(
+  url: string,
+  type: "youtube" | "spotify" | "soundcloud" | "map" | "image",
+): string | null {
   if (!url) return null;
 
   try {
     const parsed = new URL(url);
-    if (!ALLOWED_PROTOCOLS.includes(parsed.protocol) || parsed.username || parsed.password) return null;
+    if (
+      !ALLOWED_PROTOCOLS.includes(parsed.protocol) ||
+      parsed.username ||
+      parsed.password
+    )
+      return null;
 
     switch (type) {
       case "youtube": {
-
         if (matchesHostname(parsed.hostname, ["youtube.com", "youtu.be"])) {
           return url;
         }
@@ -145,7 +165,14 @@ export function sanitizeEmbedUrl(url: string, type: "youtube" | "spotify" | "sou
         return null;
       }
       case "map": {
-        if (matchesHostname(parsed.hostname, ["google.com", "google.com.br", "maps.app.goo.gl"])) return url;
+        if (
+          matchesHostname(parsed.hostname, [
+            "google.com",
+            "google.com.br",
+            "maps.app.goo.gl",
+          ])
+        )
+          return url;
         return null;
       }
       case "image": {
@@ -183,7 +210,6 @@ export function validateImageMagicBytes(buffer: Buffer): boolean {
   for (const { bytes } of IMAGE_MAGIC_BYTES) {
     const matches = bytes.every((byte, index) => buffer[index] === byte);
     if (matches) {
-
       if (bytes === IMAGE_MAGIC_BYTES[3].bytes) {
         if (buffer.length < 12) return false;
         const webpSignature = buffer.slice(8, 12).toString("ascii");
@@ -194,18 +220,4 @@ export function validateImageMagicBytes(buffer: Buffer): boolean {
   }
 
   return false;
-}
-
-function ensureProtocol(url: string): string {
-  if (url.startsWith("http://") || url.startsWith("https://")) return url;
-  return `https://${url}`;
-}
-
-function isValidHttpUrl(url: string): boolean {
-  try {
-    const parsed = new URL(url);
-    return ALLOWED_PROTOCOLS.includes(parsed.protocol) && !parsed.username && !parsed.password;
-  } catch {
-    return false;
-  }
 }

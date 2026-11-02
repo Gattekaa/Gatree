@@ -36,3 +36,15 @@ GATREE_DTO_BUILD=1 npm run test:dto:local
 - ESLint e verificação de tipos passaram.
 
 Evidência desta execução: `reports/load/2026-11-02T02-10-42-500Z/dto-regression.json`. Nenhum push ou deploy foi realizado.
+
+## Correção posterior: esquemas de URL e valor persistido
+
+A validação de links HTTP agora usa `normalizeHttpUrl`, compartilhado com o helper de segurança. Esquemas explícitos não HTTP/HTTPS são rejeitados antes de acrescentar o protocolo padrão. Também são rejeitados caracteres de controle, barras invertidas, credenciais e endereços relativos ou com protocolo incompleto. Domínios sem protocolo continuam recebendo HTTPS, incluindo host:porta e IPv6. Links de contato, cabeçalhos e texto mantêm suas próprias regras.
+
+O schema retorna o endereço efetivamente validado, e as ações create/update persistem esse resultado. Uma edição parcial também valida o endereço efetivo do link; mudar somente o tipo não pode ativar uma URL indevida armazenada em um cabeçalho. Não é feita uma migração de dados existentes.
+
+URLs HTTP/HTTPS válidas preservam o caminho, parâmetros repetidos, encoding, ordem dos parâmetros e fragmento. Não usamos `URL.href` para serializar novamente links de afiliado; removemos apenas espaços externos e adicionamos HTTPS quando o protocolo está ausente.
+
+Os testes novos reproduziram a falha antes da correção. Depois, passaram **111 testes automatizados** e **122 cenários com PostgreSQL descartável**, além de build local, tipos e lint. Os casos de integração verificam criação e edição de LINK/IMAGE, rejeição sem alteração das tabelas, URL realmente armazenada, edição parcial, mudança de tipo, mídia e preservação exata dos parâmetros de produtos.
+
+Evidência: `reports/load/2026-11-02T17-11-24-294Z/dto-regression.json`. A execução usou `GATREE_DTO_BUILD=1 npm run test:dto:local`. Nenhuma operação foi realizada em produção.
