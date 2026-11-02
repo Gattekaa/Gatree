@@ -1,6 +1,7 @@
 import "server-only";
 
-import { db } from "@/lib/db";
+import { db, databaseSchema } from "@/lib/db";
+import { Prisma } from "@prisma/client";
 import { summarizeCities } from "@/lib/geolocation";
 import type {
   CountryData,
@@ -11,9 +12,18 @@ import type {
   ReferrerData,
   TimeSeriesData,
 } from "@/types";
-import { eachDayOfInterval, endOfDay, format, startOfDay, subDays } from "date-fns";
+import {
+  eachDayOfInterval,
+  endOfDay,
+  format,
+  startOfDay,
+  subDays,
+} from "date-fns";
 
-export function getPeriodRange(period: Period, customRange?: PeriodRange): {
+export function getPeriodRange(
+  period: Period,
+  customRange?: PeriodRange,
+): {
   current: PeriodRange;
   previous: PeriodRange;
 } {
@@ -37,7 +47,7 @@ export function getPeriodRange(period: Period, customRange?: PeriodRange): {
       if (customRange) {
         const diff = Math.ceil(
           (customRange.end.getTime() - customRange.start.getTime()) /
-            (1000 * 60 * 60 * 24)
+            (1000 * 60 * 60 * 24),
         );
         return {
           current: customRange,
@@ -67,7 +77,7 @@ export function getPeriodRange(period: Period, customRange?: PeriodRange): {
 export async function getDeviceBreakdown(
   sourceType: string,
   sourceId: string,
-  period: Period
+  period: Period,
 ): Promise<DeviceData[]> {
   const { current } = getPeriodRange(period);
 
@@ -94,7 +104,7 @@ export async function getDeviceBreakdown(
 export async function getCountryBreakdown(
   sourceType: string,
   sourceId: string,
-  period: Period
+  period: Period,
 ): Promise<CountryData[]> {
   const { current } = getPeriodRange(period);
 
@@ -124,7 +134,7 @@ export async function getCountryBreakdown(
 export async function getRegionBreakdown(
   sourceType: string,
   sourceId: string,
-  period: Period
+  period: Period,
 ): Promise<LocationData[]> {
   const { current } = getPeriodRange(period);
 
@@ -154,7 +164,7 @@ export async function getRegionBreakdown(
 export async function getCityBreakdown(
   sourceType: string,
   sourceId: string,
-  period: Period
+  period: Period,
 ): Promise<LocationData[]> {
   const { current } = getPeriodRange(period);
 
@@ -177,7 +187,7 @@ export async function getCityBreakdown(
 export async function getReferrers(
   sourceType: string,
   sourceId: string,
-  period: Period
+  period: Period,
 ): Promise<ReferrerData[]> {
   const { current } = getPeriodRange(period);
 
@@ -205,43 +215,51 @@ export async function getReferrers(
 export async function getTimeSeries(
   sourceType: string,
   sourceId: string,
-  period: Period
+  period: Period,
 ): Promise<TimeSeriesData[]> {
   const { current, previous } = getPeriodRange(period);
 
-  const [currentEvents, previousEvents] = await Promise.all([
-    db.analyticsEvent.findMany({
-      where: {
-        sourceType,
-        sourceId,
-        createdAt: { gte: current.start, lte: current.end },
-      },
-      select: { createdAt: true },
-    }),
-    db.analyticsEvent.findMany({
-      where: {
-        sourceType,
-        sourceId,
-        createdAt: { gte: previous.start, lte: previous.end },
-      },
-      select: { createdAt: true },
-    }),
-  ]);
+  // Prisma DateTime is stored as a UTC timestamp without time zone. Bucket in
+  // the server's local zone, as date-fns did, including DST transitions.
+  const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const table = Prisma.raw(
+    `"${databaseSchema.replaceAll('"', '""')}"."AnalyticsEvent"`,
+  );
+  const start = new Date(
+    Math.min(current.start.getTime(), previous.start.getTime()),
+  );
+  const end = new Date(Math.max(current.end.getTime(), previous.end.getTime()));
+  const buckets = await db.$queryRaw<
+    {
+      day: string;
+      currentCount: bigint;
+      previousCount: bigint;
+    }[]
+  >(Prisma.sql`
+    SELECT to_char(("createdAt" AT TIME ZONE 'UTC') AT TIME ZONE ${timezone}, 'YYYY-MM-DD') AS day,
+      count(*) FILTER (WHERE "createdAt" >= ${current.start.toISOString()}::timestamp
+        AND "createdAt" <= ${current.end.toISOString()}::timestamp) AS "currentCount",
+      count(*) FILTER (WHERE "createdAt" >= ${previous.start.toISOString()}::timestamp
+        AND "createdAt" <= ${previous.end.toISOString()}::timestamp) AS "previousCount"
+    FROM ${table}
+    WHERE "sourceType" = ${sourceType} AND "sourceId" = ${sourceId}
+      AND "createdAt" >= ${start.toISOString()}::timestamp
+      AND "createdAt" <= ${end.toISOString()}::timestamp
+    GROUP BY day
+  `);
 
   const days = eachDayOfInterval({ start: current.start, end: current.end });
-  const previousDays = eachDayOfInterval({ start: previous.start, end: previous.end });
+  const previousDays = eachDayOfInterval({
+    start: previous.start,
+    end: previous.end,
+  });
 
   const currentCounts = new Map<string, number>();
-  currentEvents.forEach((e) => {
-    const key = format(e.createdAt, "yyyy-MM-dd");
-    currentCounts.set(key, (currentCounts.get(key) || 0) + 1);
-  });
-
   const previousCounts = new Map<string, number>();
-  previousEvents.forEach((e) => {
-    const key = format(e.createdAt, "yyyy-MM-dd");
-    previousCounts.set(key, (previousCounts.get(key) || 0) + 1);
-  });
+  for (const bucket of buckets) {
+    currentCounts.set(bucket.day, Number(bucket.currentCount));
+    previousCounts.set(bucket.day, Number(bucket.previousCount));
+  }
 
   return days.map((day, index) => {
     const dateStr = format(day, "yyyy-MM-dd");
@@ -259,7 +277,7 @@ export async function getTimeSeries(
 export async function getCount(
   sourceType: string,
   sourceId: string,
-  period: Period
+  period: Period,
 ): Promise<number> {
   const { current } = getPeriodRange(period);
 
@@ -275,7 +293,7 @@ export async function getCount(
 export async function getUniqueVisitors(
   sourceType: string,
   sourceId: string,
-  period: Period
+  period: Period,
 ): Promise<number> {
   const { current } = getPeriodRange(period);
 

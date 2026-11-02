@@ -1,7 +1,7 @@
 import http from "k6/http";
 import exec from "k6/execution";
 import { check } from "k6";
-import { Rate } from "k6/metrics";
+import { Rate, Counter } from "k6/metrics";
 
 const base = (__ENV.BASE_URL || "http://host.docker.internal:3204").replace(
   /\/$/,
@@ -39,6 +39,7 @@ if (
 )
   throw Error("Invalid local session pool");
 const responsesOK = new Rate("responses_ok");
+const expectedEvents = new Counter("expected_events");
 const endpointBudgets = {
   landing: 800,
   tree: 500,
@@ -76,6 +77,10 @@ for (const [endpoint, p95] of Object.entries(activeBudgets)) {
     "rate>0.99",
   ];
 }
+for (const slug of fixture.slugs)
+  thresholds[`expected_events{event:tree_${slug}}`] = ["count>=0"];
+for (const id of fixture.linkIds)
+  thresholds[`expected_events{event:click_${id}}`] = ["count>=0"];
 export const options = {
   scenarios: {
     traffic:
@@ -149,6 +154,7 @@ function route(iteration) {
       return {
         endpoint: "tree",
         path: `/${slug}`,
+        event: `tree_${slug}`,
         status: 200,
         verify: (r) =>
           r.body.includes("K6 Store") && r.body.includes("data-product-card"),
@@ -157,6 +163,7 @@ function route(iteration) {
       return {
         endpoint: "click",
         path: `/api/click/${fixture.linkIds[index]}`,
+        event: `click_${fixture.linkIds[index]}`,
         status: 302,
         verify: (r) => r.headers.Location === fixture.destination,
       };
@@ -222,6 +229,7 @@ function request(target, iteration, phase = "traffic") {
     { endpoint: target.endpoint, phase },
   );
   responsesOK.add(valid, { endpoint: target.endpoint, phase });
+  if (valid && target.event) expectedEvents.add(1, { event: target.event });
   return valid;
 }
 export function setup() {

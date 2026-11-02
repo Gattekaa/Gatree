@@ -6,8 +6,17 @@ const globalForPrisma = globalThis as unknown as {
   prisma: PrismaClient | undefined;
 };
 
+// Keep raw analytics queries on the same schema as the Prisma adapter.
+export const databaseSchema =
+  new URL(
+    process.env.GATREE_DATABASE_URL ||
+      process.env.DATABASE_URL ||
+      "http://localhost",
+  ).searchParams.get("schema") || "public";
+
 function createPrismaClient() {
-  const databaseUrl = process.env.GATREE_DATABASE_URL || process.env.DATABASE_URL;
+  const databaseUrl =
+    process.env.GATREE_DATABASE_URL || process.env.DATABASE_URL;
 
   if (!databaseUrl) {
     throw new Error("DATABASE_URL environment variable is not set");
@@ -20,22 +29,24 @@ function createPrismaClient() {
   }
 
   const connectionUrl = new URL(databaseUrl);
-  if (process.env.NODE_ENV === "production" && !["localhost", "127.0.0.1", "[::1]"].includes(connectionUrl.hostname)) {
+  if (
+    process.env.NODE_ENV === "production" &&
+    !["localhost", "127.0.0.1", "[::1]"].includes(connectionUrl.hostname)
+  ) {
     connectionUrl.searchParams.set("sslmode", "verify-full");
   }
   const pool = new Pool({
     connectionString: connectionUrl.toString(),
     connectionTimeoutMillis: 10_000,
-    
+
     keepAlive: true,
-    
+
     idleTimeoutMillis: 60_000,
-    
+
     max: 10,
   });
 
-  const schema = new URL(databaseUrl).searchParams.get("schema") || "public";
-  const adapter = new PrismaPg(pool, { schema });
+  const adapter = new PrismaPg(pool, { schema: databaseSchema });
   return new PrismaClient({ adapter });
 }
 

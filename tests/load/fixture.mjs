@@ -21,6 +21,7 @@ try {
   const user = await db.user.create({
     data: { id: "k6-user", name: "K6 Fixture", email: "k6@example.invalid" },
   });
+  const treeIds = [];
   const slugs = [],
     linkIds = [];
   const destination = "https://example.com/k6-product?affiliate_id=preserved";
@@ -43,6 +44,7 @@ try {
       },
     });
     slugs.push(tree.slug);
+    treeIds.push(tree.id);
     for (let j = 0; j < 20; j++) {
       const product = j < 12;
       const link = await db.link.create({
@@ -126,6 +128,7 @@ try {
   console.log(
     JSON.stringify({
       slugs,
+      treeIds,
       linkIds,
       destination,
       sessionCookie: sessionCookies[0],

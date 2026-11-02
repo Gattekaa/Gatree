@@ -55,7 +55,7 @@ export async function monitorDatabase({ url, directory, stageFile }) {
     counts: async () =>
       (
         await pool.query(
-          'SELECT count(*)::int AS total_events,count(*) FILTER(WHERE referrer IS NULL)::int AS generated_events FROM gatree_v2."AnalyticsEvent"',
+          `SELECT count(*)::int AS total_events,count(*) FILTER(WHERE referrer IS NULL)::int AS generated_events, (SELECT coalesce(json_agg(row_to_json(grouped)),'[]'::json) FROM (SELECT "sourceType" AS type,"sourceId" AS id,count(*)::int AS count FROM gatree_v2."AnalyticsEvent" WHERE referrer IS NULL GROUP BY "sourceType","sourceId" ORDER BY "sourceType","sourceId") grouped) AS by_source FROM gatree_v2."AnalyticsEvent"`,
         )
       ).rows[0],
     snapshot: async (label) => {

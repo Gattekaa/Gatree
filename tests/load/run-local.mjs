@@ -19,6 +19,7 @@ import net from "node:net";
 const execute = promisify(execFile);
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const breakpoint = process.argv.includes("--breakpoint");
+const parity = process.argv.includes("--analytics-parity");
 const stamp = new Date().toISOString().replace(/[:.]/g, "-");
 const results = join(root, "reports/load", stamp);
 const scratch = await mkdtemp(join(tmpdir(), "gatree-k6-"));
@@ -241,146 +242,177 @@ try {
     }),
   );
   console.log("Fixture ready: 3 trees, 60 links and 20,000 historical events.");
-  console.log("Building the app in production mode.");
-  await run(
-    process.execPath,
-    ["node_modules/prisma/build/index.js", "generate"],
-    { env },
-  );
-  await run(process.execPath, ["node_modules/next/dist/bin/next", "build"], {
-    env,
-  });
-  logFile = await open(join(results, "server.log"), "w");
-  // Bind to loopback; Docker Desktop reaches this through host.docker.internal.
-  server = spawn(
-    process.execPath,
-    [
-      ...(breakpoint
-        ? ["--import", join(root, "tests/load/monitor-server.mjs")]
-        : []),
-      ...(breakpoint && process.env.GATREE_K6_CPU_PROFILE === "1"
-        ? [
-            "--cpu-prof",
-            `--cpu-prof-dir=${results}`,
-            "--cpu-prof-name=node.cpuprofile",
-          ]
-        : []),
-      "node_modules/next/dist/bin/next",
-      "start",
-      "--hostname",
-      "127.0.0.1",
-      "--port",
-      String(port),
-    ],
-    {
-      cwd: root,
-      env,
-      stdio: ["ignore", logFile.fd, logFile.fd],
-      detached: true,
-    },
-  );
-  server.on("error", (error) => console.error("Server failed:", error.message));
-  for (let attempt = 0; ; attempt++) {
-    try {
-      const response = await fetch(`http://127.0.0.1:${port}`, {
-        signal: AbortSignal.timeout(2000),
-      });
-      if (response.status === 200) break;
-    } catch {
-      /* Wait for next start. */
-    }
-    if (attempt >= 60 || server.exitCode !== null || interrupted)
-      throw Error("Production server did not become ready");
-    await pause(300);
-  }
-  if (breakpoint)
-    observer = await monitorDatabase({
-      url: adminUrl,
-      directory: results,
-      stageFile,
-    });
-  const commit = await run("git", ["rev-parse", "HEAD"]);
-  await writeFile(
-    join(results, "environment.json"),
-    JSON.stringify(
+  if (parity) {
+    console.log(
+      "Comparing old and optimized analytics on isolated PostgreSQL.",
+    );
+    const child = spawn(
+      process.execPath,
+      ["tests/load/analytics-parity.mjs", results],
       {
-        startedAt: new Date().toISOString(),
-        commit,
-        node: process.version,
-        next: JSON.parse(
-          await readFile(join(root, "node_modules/next/package.json"), "utf8"),
-        ).version,
-        k6Image: image,
-        mode: breakpoint ? "breakpoint" : "baseline",
-        sessions: fixture.sessionCookies.length,
-        localHostHeader: "localhost:" + port,
-        database:
-          "PostgreSQL 17; disposable Docker container; gatree_runtime CRUD grants",
-        app: "next start; one local process; max 10 connections per Pool",
-        host: {
-          platform: platform(),
-          arch: arch(),
-          cpus: cpus().length,
-          memoryGiB: Math.round(totalmem() / 1024 ** 3),
-        },
-        fixture: {
-          trees: 3,
-          links: 60,
-          historicalEvents: fixture.seededEvents,
-        },
-        notes: [
-          "HTTP test, not browser/LCP measurement",
-          "No external redirects followed; no production data used",
-          "Generator, app and PostgreSQL share the local machine",
-          "Smoke preflight excluded from per-endpoint traffic percentiles",
-        ],
+        cwd: root,
+        env,
+        stdio: "inherit",
       },
-      null,
-      2,
-    ),
-  );
-  const smoke = await k6("smoke", fixture, port);
-  if (smoke !== 0 || interrupted) {
-    process.exitCode = smoke || 130;
-    throw Error("Smoke did not pass; load was not started");
-  }
-  if (breakpoint) {
-    await runBreakpoint({
-      directory: results,
-      k6: (profile, config) => k6(profile, fixture, port, config),
-      observer,
-      stageFile,
-      run,
-      dbName,
-      k6Name,
-      interrupted: () => interrupted,
+    );
+    const code = await new Promise((resolve, reject) => {
+      child.once("error", reject);
+      child.once("exit", resolve);
     });
-    console.log("Breakpoint discovery finished. Results: " + results);
+    if (code !== 0) throw Error("Analytics parity comparison failed");
+    console.log("Parity report: " + results);
   } else {
-    const load = await k6("load", fixture, port);
-    // Wait for response-after analytics and collect only aggregate counters.
-    await pause(1500);
-    const counts = await run("docker", [
-      "exec",
-      dbName,
-      "psql",
-      "-At",
-      "-U",
-      "postgres",
-      "-d",
-      "gatree_k6",
-      "-c",
-      `SELECT json_build_object('totalEvents',count(*),'seededEvents',20000,'newViews',count(*) FILTER (WHERE referrer IS NULL AND "sourceType"='tree_view'),'newClicks',count(*) FILTER (WHERE referrer IS NULL AND "sourceType"='link_click')) FROM gatree_v2."AnalyticsEvent";`,
-    ]);
-    await writeFile(join(results, "database-check.json"), counts + "\n");
-    if (load === 0) {
-      console.log(
-        "Checking HTTP results, stored analytics events and server errors.",
-      );
-      await verifyLocalResults(results);
+    console.log("Building the app in production mode.");
+    await run(
+      process.execPath,
+      ["node_modules/prisma/build/index.js", "generate"],
+      { env },
+    );
+    await run(process.execPath, ["node_modules/next/dist/bin/next", "build"], {
+      env,
+    });
+    logFile = await open(join(results, "server.log"), "w");
+    // Bind to loopback; Docker Desktop reaches this through host.docker.internal.
+    server = spawn(
+      process.execPath,
+      [
+        ...(breakpoint
+          ? ["--import", join(root, "tests/load/monitor-server.mjs")]
+          : []),
+        ...(breakpoint && process.env.GATREE_K6_CPU_PROFILE === "1"
+          ? [
+              "--cpu-prof",
+              `--cpu-prof-dir=${results}`,
+              "--cpu-prof-name=node.cpuprofile",
+            ]
+          : []),
+        "node_modules/next/dist/bin/next",
+        "start",
+        "--hostname",
+        "127.0.0.1",
+        "--port",
+        String(port),
+      ],
+      {
+        cwd: root,
+        env,
+        stdio: ["ignore", logFile.fd, logFile.fd],
+        detached: true,
+      },
+    );
+    server.on("error", (error) =>
+      console.error("Server failed:", error.message),
+    );
+    for (let attempt = 0; ; attempt++) {
+      try {
+        const response = await fetch(`http://127.0.0.1:${port}`, {
+          signal: AbortSignal.timeout(2000),
+        });
+        if (response.status === 200) break;
+      } catch {
+        /* Wait for next start. */
+      }
+      if (attempt >= 60 || server.exitCode !== null || interrupted)
+        throw Error("Production server did not become ready");
+      await pause(300);
     }
-    process.exitCode = load;
-    console.log(`Completed with exit code ${load}. Results: ${results}`);
+    if (breakpoint)
+      observer = await monitorDatabase({
+        url: adminUrl,
+        directory: results,
+        stageFile,
+      });
+    const commit = await run("git", ["rev-parse", "HEAD"]);
+    await writeFile(
+      join(results, "environment.json"),
+      JSON.stringify(
+        {
+          startedAt: new Date().toISOString(),
+          commit,
+          node: process.version,
+          next: JSON.parse(
+            await readFile(
+              join(root, "node_modules/next/package.json"),
+              "utf8",
+            ),
+          ).version,
+          k6Image: image,
+          mode: breakpoint ? "breakpoint" : "baseline",
+          sessions: fixture.sessionCookies.length,
+          localHostHeader: "localhost:" + port,
+          database:
+            "PostgreSQL 17; disposable Docker container; gatree_runtime CRUD grants",
+          app: "next start; one local process; max 10 connections per Pool",
+          host: {
+            platform: platform(),
+            arch: arch(),
+            cpus: cpus().length,
+            memoryGiB: Math.round(totalmem() / 1024 ** 3),
+          },
+          fixture: {
+            trees: 3,
+            links: 60,
+            historicalEvents: fixture.seededEvents,
+          },
+          notes: [
+            "HTTP test, not browser/LCP measurement",
+            "No external redirects followed; no production data used",
+            "Generator, app and PostgreSQL share the local machine",
+            "Smoke preflight excluded from per-endpoint traffic percentiles",
+          ],
+        },
+        null,
+        2,
+      ),
+    );
+    const smoke = await k6("smoke", fixture, port);
+    if (smoke !== 0 || interrupted) {
+      process.exitCode = smoke || 130;
+      throw Error("Smoke did not pass; load was not started");
+    }
+    if (breakpoint) {
+      await runBreakpoint({
+        directory: results,
+        fixture: {
+          slugs: fixture.slugs,
+          treeIds: fixture.treeIds,
+          linkIds: fixture.linkIds,
+        },
+        k6: (profile, config) => k6(profile, fixture, port, config),
+        observer,
+        stageFile,
+        run,
+        dbName,
+        k6Name,
+        interrupted: () => interrupted,
+      });
+      console.log("Breakpoint discovery finished. Results: " + results);
+    } else {
+      const load = await k6("load", fixture, port);
+      // Wait for response-after analytics and collect only aggregate counters.
+      await pause(1500);
+      const counts = await run("docker", [
+        "exec",
+        dbName,
+        "psql",
+        "-At",
+        "-U",
+        "postgres",
+        "-d",
+        "gatree_k6",
+        "-c",
+        `SELECT json_build_object('totalEvents',count(*),'seededEvents',20000,'newViews',count(*) FILTER (WHERE referrer IS NULL AND "sourceType"='tree_view'),'newClicks',count(*) FILTER (WHERE referrer IS NULL AND "sourceType"='link_click')) FROM gatree_v2."AnalyticsEvent";`,
+      ]);
+      await writeFile(join(results, "database-check.json"), counts + "\n");
+      if (load === 0) {
+        console.log(
+          "Checking HTTP results, stored analytics events and server errors.",
+        );
+        await verifyLocalResults(results);
+      }
+      process.exitCode = load;
+      console.log(`Completed with exit code ${load}. Results: ${results}`);
+    }
   }
 } catch (error) {
   console.error(error.message);

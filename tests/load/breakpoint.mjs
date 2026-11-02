@@ -11,6 +11,7 @@ export async function runBreakpoint({
   dbName,
   k6Name,
   interrupted,
+  fixture,
 }) {
   const rates = (
     process.env.GATREE_BREAKPOINT_RATES || "100,200,400,800,1200,1600"
@@ -72,7 +73,7 @@ export async function runBreakpoint({
     const exitCode = await k6("breakpoint", { label, rate, group });
     await pause(1500);
     await observer.snapshot(label);
-    const counts = await observer.counts();
+    let counts = await observer.counts();
     const summary = JSON.parse(
       await readFile(join(directory, label + "-summary.json"), "utf8"),
     );
@@ -93,6 +94,53 @@ export async function runBreakpoint({
           .filter(([, result]) => !result.ok)
           .map(([threshold]) => `${name}: ${threshold}`),
     );
+    const expected = fixture.slugs.flatMap((slug, index) => [
+      {
+        type: "tree_view",
+        id: fixture.treeIds[index],
+        count: metric(summary, `expected_events{event:tree_${slug}}`, "count"),
+      },
+      {
+        type: "link_click",
+        id: fixture.linkIds[index],
+        count: metric(
+          summary,
+          `expected_events{event:click_${fixture.linkIds[index]}}`,
+          "count",
+        ),
+      },
+    ]);
+    const audit = () => {
+      const actual = new Map(
+        (counts.by_source || []).map((row) => [
+          row.type + ":" + row.id,
+          row.count,
+        ]),
+      );
+      const comparisons = expected.map((row) => ({
+        ...row,
+        stored: actual.get(row.type + ":" + row.id) || 0,
+      }));
+      const expectedKeys = new Set(
+        expected.map((row) => row.type + ":" + row.id),
+      );
+      const unexpected = (counts.by_source || []).filter(
+        (row) => !expectedKeys.has(row.type + ":" + row.id),
+      );
+      return {
+        unexpected,
+        noMissing: comparisons.every((row) => row.stored >= row.count),
+        exact:
+          unexpected.length === 0 &&
+          comparisons.every((row) => row.stored === row.count),
+        comparisons,
+      };
+    };
+    for (let retry = 0; retry < 20 && !audit().noMissing; retry++) {
+      await pause(500);
+      counts = await observer.counts();
+    }
+    const eventAudit = audit();
     const result = {
       label,
       rate,
@@ -106,7 +154,9 @@ export async function runBreakpoint({
       maxP95Ms: p95,
       failedThresholds,
       counts,
-      healthy: exitCode === 0 && failedThresholds.length === 0,
+      eventAudit,
+      healthy:
+        exitCode === 0 && failedThresholds.length === 0 && eventAudit.exact,
     };
     result.saturated =
       result.errorRate > 0.01 ||
