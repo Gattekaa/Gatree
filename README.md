@@ -155,6 +155,9 @@ A suíte k6 exercita páginas públicas, redirecionamentos e APIs autenticadas c
 npm run load:local
 npm run load:breakpoint
 npm run test:analytics:local
+npm run test:dto:local
 ```
 
 [Execução e limites](docs/load-testing.md) · [Resultados iniciais](docs/load-test-results.md) · [Saturação e gargalos](docs/load-test-breakpoint-results.md) · [Otimização e paridade de analytics](docs/analytics-optimization-results.md)
+
+[Validação de DTOs e regressão de autorização](docs/dto-validation.md)

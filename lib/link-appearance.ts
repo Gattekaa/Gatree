@@ -13,12 +13,11 @@ function isColor(value: string) {
   );
 }
 
-const colorSchema = z
+export const cssColorSchema = z
   .string()
   .max(80)
-  .refine(isColor, "Invalid color")
-  .nullable()
-  .optional();
+  .refine(isColor, "Invalid color");
+const colorSchema = cssColorSchema.nullable().optional();
 export const linkAppearanceSchema = z.object({
   bgColor: colorSchema,
   textColor: colorSchema,

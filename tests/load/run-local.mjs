@@ -20,6 +20,7 @@ const execute = promisify(execFile);
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const breakpoint = process.argv.includes("--breakpoint");
 const parity = process.argv.includes("--analytics-parity");
+const dtoRegression = process.argv.includes("--dto-regression");
 const stamp = new Date().toISOString().replace(/[:.]/g, "-");
 const results = join(root, "reports/load", stamp);
 const scratch = await mkdtemp(join(tmpdir(), "gatree-k6-"));
@@ -242,13 +243,20 @@ try {
     }),
   );
   console.log("Fixture ready: 3 trees, 60 links and 20,000 historical events.");
-  if (parity) {
+  if (parity || dtoRegression) {
     console.log(
-      "Comparing old and optimized analytics on isolated PostgreSQL.",
+      dtoRegression
+        ? "Checking DTO rejection and ownership on isolated PostgreSQL."
+        : "Comparing old and optimized analytics on isolated PostgreSQL.",
     );
     const child = spawn(
       process.execPath,
-      ["tests/load/analytics-parity.mjs", results],
+      [
+        dtoRegression
+          ? "tests/security/dto-regression.mjs"
+          : "tests/load/analytics-parity.mjs",
+        results,
+      ],
       {
         cwd: root,
         env,
@@ -259,8 +267,21 @@ try {
       child.once("error", reject);
       child.once("exit", resolve);
     });
-    if (code !== 0) throw Error("Analytics parity comparison failed");
-    console.log("Parity report: " + results);
+    if (code !== 0)
+      throw Error(
+        dtoRegression
+          ? "DTO regression checks failed"
+          : "Analytics parity comparison failed",
+      );
+    if (dtoRegression && process.env.GATREE_DTO_BUILD === "1") {
+      console.log("Building against the disposable local database.");
+      await run(
+        process.execPath,
+        ["node_modules/next/dist/bin/next", "build"],
+        { env },
+      );
+    }
+    console.log("Verification report: " + results);
   } else {
     console.log("Building the app in production mode.");
     await run(

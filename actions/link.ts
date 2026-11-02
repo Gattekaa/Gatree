@@ -1,6 +1,10 @@
 "use server";
 
-import { linkAppearanceSchema } from "@/lib/link-appearance";
+import {
+  createLinkInputSchema,
+  updateLinkInputSchema,
+  linkBooleanSchema,
+} from "@/lib/link-input";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { serverLinkSchema } from "@/lib/validations";
@@ -23,36 +27,38 @@ export async function createLink(
     productConfig?: ProductConfig | null;
     scheduledStart?: string | null;
     scheduledEnd?: string | null;
-  }
+  },
 ) {
   const session = await auth();
   if (!session?.user?.id) return { error: "errors.notAuthenticated" };
 
   const tree = await db.tree.findUnique({ where: { id: treeId } });
-  if (!tree || tree.userId !== session.user.id) return { error: "errors.notAuthorized" };
+  if (!tree || tree.userId !== session.user.id)
+    return { error: "errors.notAuthorized" };
+
+  const input = createLinkInputSchema.safeParse(data);
+  if (!input.success) return { error: "errors.invalidData" };
+  const values = input.data;
 
   const parsed = serverLinkSchema.safeParse({
-    label: data.label,
-    url: data.url,
-    icon: data.icon,
-    type: data.type || "LINK",
-    instagramConfig: data.instagramConfig,
-    productConfig: data.productConfig,
+    label: values.label,
+    url: values.url,
+    icon: values.icon,
+    type: values.type || "LINK",
+    instagramConfig: values.instagramConfig,
+    productConfig: values.productConfig,
   });
   if (!parsed.success) {
     return { error: "errors.invalidData" };
   }
 
-  if (data.scheduledStart && data.scheduledEnd) {
-    const start = new Date(data.scheduledStart);
-    const end = new Date(data.scheduledEnd);
+  if (values.scheduledStart && values.scheduledEnd) {
+    const start = new Date(values.scheduledStart);
+    const end = new Date(values.scheduledEnd);
     if (end <= start) {
       return { error: "errors.endDateAfterStart" };
     }
   }
-
-  const appearance = linkAppearanceSchema.safeParse({ bgColor: data.bgColor, textColor: data.textColor });
-  if (!appearance.success) return { error: "errors.invalidData" };
 
   const maxPosition = await db.link.aggregate({
     where: { treeId },
@@ -68,13 +74,16 @@ export async function createLink(
       icon: parsed.data.icon || null,
       type: parsed.data.type,
       position: nextPosition,
-      bgColor: appearance.data.bgColor ?? null,
-      textColor: appearance.data.textColor ?? null,
-      thumbnail: parsed.data.productConfig?.images[0] || data.thumbnail || null,
+      bgColor: values.bgColor ?? null,
+      textColor: values.textColor ?? null,
+      thumbnail:
+        parsed.data.productConfig?.images[0] || values.thumbnail || null,
       productConfig: parsed.data.productConfig ?? Prisma.DbNull,
       instagramConfig: parsed.data.instagramConfig ?? Prisma.DbNull,
-      scheduledStart: data.scheduledStart ? new Date(data.scheduledStart) : null,
-      scheduledEnd: data.scheduledEnd ? new Date(data.scheduledEnd) : null,
+      scheduledStart: values.scheduledStart
+        ? new Date(values.scheduledStart)
+        : null,
+      scheduledEnd: values.scheduledEnd ? new Date(values.scheduledEnd) : null,
     },
   });
 
@@ -98,7 +107,7 @@ export async function updateLink(
     productConfig?: ProductConfig | null;
     scheduledStart?: string | null;
     scheduledEnd?: string | null;
-  }
+  },
 ) {
   const session = await auth();
   if (!session?.user?.id) return { error: "errors.notAuthenticated" };
@@ -107,21 +116,41 @@ export async function updateLink(
     where: { id: linkId },
     include: { tree: true },
   });
-  if (!link || link.tree.userId !== session.user.id) return { error: "errors.notAuthorized" };
+  if (!link || link.tree.userId !== session.user.id)
+    return { error: "errors.notAuthorized" };
+
+  const input = updateLinkInputSchema.safeParse(data);
+  if (!input.success) return { error: "errors.invalidData" };
+  const values = input.data;
 
   const parsed = serverLinkSchema.safeParse({
-    label: data.label ?? link.label,
-    url: data.url ?? link.url,
-    icon: data.icon !== undefined ? data.icon : link.icon,
-    type: data.type ?? link.type,
-    instagramConfig: data.instagramConfig !== undefined ? data.instagramConfig : link.instagramConfig,
-    productConfig: data.productConfig !== undefined ? data.productConfig : link.productConfig,
+    label: values.label ?? link.label,
+    url: values.url ?? link.url,
+    icon: values.icon !== undefined ? values.icon : link.icon,
+    type: values.type ?? link.type,
+    instagramConfig:
+      values.instagramConfig !== undefined
+        ? values.instagramConfig
+        : link.instagramConfig,
+    productConfig:
+      values.productConfig !== undefined
+        ? values.productConfig
+        : link.productConfig,
   });
   if (!parsed.success) return { error: "errors.invalidData" };
-  if (data.url !== undefined) data.url = parsed.data.url;
 
-  const effectiveStart = data.scheduledStart !== undefined ? data.scheduledStart : (link.scheduledStart ? link.scheduledStart.toISOString() : null);
-  const effectiveEnd = data.scheduledEnd !== undefined ? data.scheduledEnd : (link.scheduledEnd ? link.scheduledEnd.toISOString() : null);
+  const effectiveStart =
+    values.scheduledStart !== undefined
+      ? values.scheduledStart
+      : link.scheduledStart
+        ? link.scheduledStart.toISOString()
+        : null;
+  const effectiveEnd =
+    values.scheduledEnd !== undefined
+      ? values.scheduledEnd
+      : link.scheduledEnd
+        ? link.scheduledEnd.toISOString()
+        : null;
   if (effectiveStart && effectiveEnd) {
     const start = new Date(effectiveStart);
     const end = new Date(effectiveEnd);
@@ -130,24 +159,32 @@ export async function updateLink(
     }
   }
 
-  const appearance = linkAppearanceSchema.safeParse({ bgColor: data.bgColor, textColor: data.textColor });
-  if (!appearance.success) return { error: "errors.invalidData" };
-
-  const prismaData: Record<string, unknown> = {
-    label: data.label, url: data.url, icon: data.icon, type: data.type,
-    enabled: data.enabled, thumbnail: data.thumbnail,
-    bgColor: appearance.data.bgColor, textColor: appearance.data.textColor,
+  const prismaData: Prisma.LinkUpdateInput = {
+    label: values.label,
+    url: values.url,
+    icon: values.icon,
+    type: values.type,
+    enabled: values.enabled,
+    thumbnail: values.thumbnail,
+    bgColor: values.bgColor,
+    textColor: values.textColor,
   };
-  if (data.productConfig !== undefined) {
+  if (values.productConfig !== undefined) {
     prismaData.productConfig = parsed.data.productConfig ?? Prisma.DbNull;
-    if(parsed.data.productConfig) prismaData.thumbnail = parsed.data.productConfig.images[0];
+    if (parsed.data.productConfig)
+      prismaData.thumbnail = parsed.data.productConfig.images[0];
   }
-  if (data.instagramConfig !== undefined) prismaData.instagramConfig = parsed.data.instagramConfig ?? Prisma.DbNull;
-  if (data.scheduledStart !== undefined) {
-    prismaData.scheduledStart = data.scheduledStart ? new Date(data.scheduledStart) : null;
+  if (values.instagramConfig !== undefined)
+    prismaData.instagramConfig = parsed.data.instagramConfig ?? Prisma.DbNull;
+  if (values.scheduledStart !== undefined) {
+    prismaData.scheduledStart = values.scheduledStart
+      ? new Date(values.scheduledStart)
+      : null;
   }
-  if (data.scheduledEnd !== undefined) {
-    prismaData.scheduledEnd = data.scheduledEnd ? new Date(data.scheduledEnd) : null;
+  if (values.scheduledEnd !== undefined) {
+    prismaData.scheduledEnd = values.scheduledEnd
+      ? new Date(values.scheduledEnd)
+      : null;
   }
 
   const updated = await db.link.update({
@@ -168,7 +205,8 @@ export async function deleteLink(linkId: string) {
     where: { id: linkId },
     include: { tree: true },
   });
-  if (!link || link.tree.userId !== session.user.id) return { error: "errors.notAuthorized" };
+  if (!link || link.tree.userId !== session.user.id)
+    return { error: "errors.notAuthorized" };
 
   await db.link.delete({ where: { id: linkId } });
 
@@ -181,7 +219,8 @@ export async function reorderLinks(treeId: string, orderedIds: string[]) {
   if (!session?.user?.id) return { error: "errors.notAuthenticated" };
 
   const tree = await db.tree.findUnique({ where: { id: treeId } });
-  if (!tree || tree.userId !== session.user.id) return { error: "errors.notAuthorized" };
+  if (!tree || tree.userId !== session.user.id)
+    return { error: "errors.notAuthorized" };
 
   const existingLinks = await db.link.findMany({
     where: { treeId, id: { in: orderedIds } },
@@ -200,8 +239,8 @@ export async function reorderLinks(treeId: string, orderedIds: string[]) {
       db.link.update({
         where: { id },
         data: { position: index },
-      })
-    )
+      }),
+    ),
   );
 
   revalidatePath(`/editor/${tree.slug}`);
@@ -212,15 +251,19 @@ export async function toggleLink(linkId: string, enabled: boolean) {
   const session = await auth();
   if (!session?.user?.id) return { error: "errors.notAuthenticated" };
 
+  const parsed = linkBooleanSchema.safeParse(enabled);
+  if (!parsed.success) return { error: "errors.invalidData" };
+
   const link = await db.link.findUnique({
     where: { id: linkId },
     include: { tree: true },
   });
-  if (!link || link.tree.userId !== session.user.id) return { error: "errors.notAuthorized" };
+  if (!link || link.tree.userId !== session.user.id)
+    return { error: "errors.notAuthorized" };
 
   const updated = await db.link.update({
     where: { id: linkId },
-    data: { enabled },
+    data: { enabled: parsed.data },
   });
 
   revalidatePath(`/editor/${link.tree.slug}`);
@@ -236,16 +279,15 @@ export async function toggleLinkPriority(linkId: string) {
     where: { id: linkId },
     include: { tree: true },
   });
-  if (!link || link.tree.userId !== session.user.id) return { error: "errors.notAuthorized" };
+  if (!link || link.tree.userId !== session.user.id)
+    return { error: "errors.notAuthorized" };
 
   if (link.priority) {
-
     await db.link.update({
       where: { id: linkId },
       data: { priority: false },
     });
   } else {
-
     await db.link.updateMany({
       where: { treeId: link.treeId, priority: true },
       data: { priority: false },
@@ -264,13 +306,17 @@ export async function setPriorityLink(linkId: string, priority: boolean) {
   const session = await auth();
   if (!session?.user?.id) return { error: "errors.notAuthenticated" };
 
+  const parsed = linkBooleanSchema.safeParse(priority);
+  if (!parsed.success) return { error: "errors.invalidData" };
+
   const link = await db.link.findUnique({
     where: { id: linkId },
     include: { tree: true },
   });
-  if (!link || link.tree.userId !== session.user.id) return { error: "errors.notAuthorized" };
+  if (!link || link.tree.userId !== session.user.id)
+    return { error: "errors.notAuthorized" };
 
-  if (priority) {
+  if (parsed.data) {
     await db.link.updateMany({
       where: { treeId: link.treeId, priority: true },
       data: { priority: false },
@@ -279,7 +325,7 @@ export async function setPriorityLink(linkId: string, priority: boolean) {
 
   const updated = await db.link.update({
     where: { id: linkId },
-    data: { priority },
+    data: { priority: parsed.data },
   });
 
   revalidatePath(`/editor/${link.tree.slug}`);
