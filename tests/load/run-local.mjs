@@ -1,3 +1,5 @@
+import { runBreakpoint } from "./breakpoint.mjs";
+import { monitorDatabase } from "./monitor-database.mjs";
 import { verifyLocalResults } from "./verify-local.mjs";
 import { spawn, execFile } from "node:child_process";
 import { promisify } from "node:util";
@@ -16,6 +18,7 @@ import { randomBytes } from "node:crypto";
 import net from "node:net";
 const execute = promisify(execFile);
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
+const breakpoint = process.argv.includes("--breakpoint");
 const stamp = new Date().toISOString().replace(/[:.]/g, "-");
 const results = join(root, "reports/load", stamp);
 const scratch = await mkdtemp(join(tmpdir(), "gatree-k6-"));
@@ -25,7 +28,10 @@ const image = "grafana/k6:1.5.0";
 let server,
   logFile,
   dbStarted = false,
-  interrupted = false;
+  interrupted = false,
+  observer;
+const stageFile = join(scratch, "stage.json");
+await writeFile(stageFile, JSON.stringify({ label: "idle" }));
 const run = async (command, args, options = {}) =>
   (
     await execute(command, args, {
@@ -55,23 +61,29 @@ for (const signal of ["SIGINT", "SIGTERM"])
         /* Already stopped. */
       }
   });
-async function k6(profile, fixture, port) {
+async function k6(profile, fixture, port, config = {}) {
+  const label = config.label || profile;
   const envFile = join(scratch, "k6.env");
   await writeFile(
     envFile,
     [
       `BASE_URL=http://host.docker.internal:${port}`,
       `PROFILE=${profile}`,
+      `LOCAL_HOST_HEADER=localhost:${port}`,
       `FIXTURE_JSON=${JSON.stringify({ slugs: fixture.slugs, linkIds: fixture.linkIds, destination: fixture.destination })}`,
       `SESSION_COOKIE=${fixture.sessionCookie}`,
+      `SESSION_COOKIES_JSON=${JSON.stringify(fixture.sessionCookies || [fixture.sessionCookie])}`,
+      `RUN_LABEL=${label}`,
+      `TARGET_RATE=${config.rate || 100}`,
+      `ROUTE_GROUP=${config.group || "mixed"}`,
       "K6_NO_USAGE_REPORT=true",
       "K6_WEB_DASHBOARD=true",
       "K6_WEB_DASHBOARD_PORT=-1",
-      `K6_WEB_DASHBOARD_EXPORT=/results/${profile}-report.html`,
+      `K6_WEB_DASHBOARD_EXPORT=/results/${label}-report.html`,
     ].join("\n") + "\n",
     { mode: 0o600 },
   );
-  console.log(`Running ${profile}; report directory: ${results}`);
+  console.log(`Running ${label}; report directory: ${results}`);
   try {
     const output = await run("docker", [
       "run",
@@ -87,15 +99,17 @@ async function k6(profile, fixture, port) {
       image,
       "run",
       "--quiet",
+      "--log-output",
+      `file=/results/${label}-diagnostics.log`,
       "/scripts/workload.js",
     ]);
     console.log(output);
-    await writeFile(join(results, `${profile}.log`), output + "\n");
+    await writeFile(join(results, `${label}.log`), output + "\n");
     return 0;
   } catch (error) {
     const output =
       String(error.stdout || "") + "\n" + String(error.stderr || "");
-    await writeFile(join(results, `${profile}.log`), output);
+    await writeFile(join(results, `${label}.log`), output);
     console.log(output);
     return typeof error.code === "number" ? error.code : 1;
   }
@@ -119,6 +133,9 @@ try {
     "-p",
     "127.0.0.1::5432",
     "postgres:17-alpine",
+    ...(breakpoint
+      ? ["-c", "shared_preload_libraries=pg_stat_statements"]
+      : []),
   ]);
   dbStarted = true;
   for (let attempt = 0; ; attempt++) {
@@ -136,7 +153,7 @@ try {
   const port = await freePort();
   const appUrl = `http://localhost:${port}`;
   const adminUrl = `postgresql://postgres:local-k6-only@127.0.0.1:${dbPort}/gatree_k6?schema=gatree_v2`;
-  const runtimeUrl = `postgresql://gatree_runtime:local-runtime-only@127.0.0.1:${dbPort}/gatree_k6?schema=gatree_v2`;
+  const runtimeUrl = `postgresql://gatree_runtime:local-runtime-only@127.0.0.1:${dbPort}/gatree_k6?schema=gatree_v2&application_name=gatree_k6_app`;
   const env = {
     ...process.env,
     NODE_ENV: "production",
@@ -157,6 +174,11 @@ try {
     GITHUB_CLIENT_SECRET: "",
     NEXT_TELEMETRY_DISABLED: "1",
     GATREE_K6_FIXTURE_ONLY: "1",
+    GATREE_K6_SESSION_COUNT: breakpoint ? "100" : "1",
+    GATREE_K6_NODE_METRICS: breakpoint
+      ? join(results, "node-samples.jsonl")
+      : "",
+    GATREE_K6_STAGE_FILE: stageFile,
   };
   console.log(
     "Creating the schema and runtime grants used by the application.",
@@ -199,6 +221,20 @@ try {
     "-f",
     "/tmp/security.sql",
   ]);
+  if (breakpoint)
+    await run("docker", [
+      "exec",
+      dbName,
+      "psql",
+      "-v",
+      "ON_ERROR_STOP=1",
+      "-U",
+      "postgres",
+      "-d",
+      "gatree_k6",
+      "-c",
+      "CREATE EXTENSION pg_stat_statements;",
+    ]);
   const fixture = JSON.parse(
     await run(process.execPath, ["tests/load/fixture.mjs"], {
       env: { ...env, DATABASE_URL: adminUrl, GATREE_DATABASE_URL: adminUrl },
@@ -219,6 +255,16 @@ try {
   server = spawn(
     process.execPath,
     [
+      ...(breakpoint
+        ? ["--import", join(root, "tests/load/monitor-server.mjs")]
+        : []),
+      ...(breakpoint && process.env.GATREE_K6_CPU_PROFILE === "1"
+        ? [
+            "--cpu-prof",
+            `--cpu-prof-dir=${results}`,
+            "--cpu-prof-name=node.cpuprofile",
+          ]
+        : []),
       "node_modules/next/dist/bin/next",
       "start",
       "--hostname",
@@ -247,6 +293,12 @@ try {
       throw Error("Production server did not become ready");
     await pause(300);
   }
+  if (breakpoint)
+    observer = await monitorDatabase({
+      url: adminUrl,
+      directory: results,
+      stageFile,
+    });
   const commit = await run("git", ["rev-parse", "HEAD"]);
   await writeFile(
     join(results, "environment.json"),
@@ -259,9 +311,12 @@ try {
           await readFile(join(root, "node_modules/next/package.json"), "utf8"),
         ).version,
         k6Image: image,
+        mode: breakpoint ? "breakpoint" : "baseline",
+        sessions: fixture.sessionCookies.length,
+        localHostHeader: "localhost:" + port,
         database:
           "PostgreSQL 17; disposable Docker container; gatree_runtime CRUD grants",
-        app: "next start; one local process; pool max 10",
+        app: "next start; one local process; max 10 connections per Pool",
         host: {
           platform: platform(),
           arch: arch(),
@@ -289,34 +344,53 @@ try {
     process.exitCode = smoke || 130;
     throw Error("Smoke did not pass; load was not started");
   }
-  const load = await k6("load", fixture, port);
-  // Wait for response-after analytics and collect only aggregate counters.
-  await pause(1500);
-  const counts = await run("docker", [
-    "exec",
-    dbName,
-    "psql",
-    "-At",
-    "-U",
-    "postgres",
-    "-d",
-    "gatree_k6",
-    "-c",
-    `SELECT json_build_object('totalEvents',count(*),'seededEvents',20000,'newViews',count(*) FILTER (WHERE referrer IS NULL AND "sourceType"='tree_view'),'newClicks',count(*) FILTER (WHERE referrer IS NULL AND "sourceType"='link_click')) FROM gatree_v2."AnalyticsEvent";`,
-  ]);
-  await writeFile(join(results, "database-check.json"), counts + "\n");
-  if (load === 0) {
-    console.log(
-      "Checking HTTP results, stored analytics events and server errors.",
-    );
-    await verifyLocalResults(results);
+  if (breakpoint) {
+    await runBreakpoint({
+      directory: results,
+      k6: (profile, config) => k6(profile, fixture, port, config),
+      observer,
+      stageFile,
+      run,
+      dbName,
+      k6Name,
+      interrupted: () => interrupted,
+    });
+    console.log("Breakpoint discovery finished. Results: " + results);
+  } else {
+    const load = await k6("load", fixture, port);
+    // Wait for response-after analytics and collect only aggregate counters.
+    await pause(1500);
+    const counts = await run("docker", [
+      "exec",
+      dbName,
+      "psql",
+      "-At",
+      "-U",
+      "postgres",
+      "-d",
+      "gatree_k6",
+      "-c",
+      `SELECT json_build_object('totalEvents',count(*),'seededEvents',20000,'newViews',count(*) FILTER (WHERE referrer IS NULL AND "sourceType"='tree_view'),'newClicks',count(*) FILTER (WHERE referrer IS NULL AND "sourceType"='link_click')) FROM gatree_v2."AnalyticsEvent";`,
+    ]);
+    await writeFile(join(results, "database-check.json"), counts + "\n");
+    if (load === 0) {
+      console.log(
+        "Checking HTTP results, stored analytics events and server errors.",
+      );
+      await verifyLocalResults(results);
+    }
+    process.exitCode = load;
+    console.log(`Completed with exit code ${load}. Results: ${results}`);
   }
-  process.exitCode = load;
-  console.log(`Completed with exit code ${load}. Results: ${results}`);
 } catch (error) {
   console.error(error.message);
   if (!process.exitCode) process.exitCode = interrupted ? 130 : 1;
 } finally {
+  try {
+    await observer?.stop();
+  } catch (error) {
+    console.error("Observer cleanup failed:", error.message);
+  }
   if (server)
     try {
       process.kill(-server.pid, "SIGTERM");

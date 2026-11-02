@@ -10,7 +10,8 @@ const base = (__ENV.BASE_URL || "http://host.docker.internal:3204").replace(
 const profile = __ENV.PROFILE || "smoke";
 const local =
   /^http:\/\/(?:localhost|127\.0\.0\.1|host\.docker\.internal):\d+$/.test(base);
-if (!["smoke", "load"].includes(profile)) throw Error("Unknown PROFILE");
+if (!["smoke", "load", "breakpoint"].includes(profile))
+  throw Error("Unknown PROFILE");
 if (!local)
   throw Error("Load tests are restricted to the isolated local fixture");
 const fixture = JSON.parse(__ENV.FIXTURE_JSON || "null");
@@ -20,6 +21,23 @@ if (
   !__ENV.SESSION_COOKIE
 )
   throw Error("Use npm run load:local to create an isolated fixture");
+const group = __ENV.ROUTE_GROUP || "mixed";
+if (!["mixed", "render", "api"].includes(group))
+  throw Error("Unknown ROUTE_GROUP");
+const rate = Number(__ENV.TARGET_RATE || 100);
+if (!Number.isInteger(rate) || rate < 1 || rate > 2000)
+  throw Error("TARGET_RATE must be 1..2000");
+const label = __ENV.RUN_LABEL || profile;
+if (!/^[a-z0-9-]+$/.test(label)) throw Error("Invalid RUN_LABEL");
+const sessionCookies = __ENV.SESSION_COOKIES_JSON
+  ? JSON.parse(__ENV.SESSION_COOKIES_JSON)
+  : [__ENV.SESSION_COOKIE];
+if (
+  !Array.isArray(sessionCookies) ||
+  !sessionCookies.length ||
+  sessionCookies.length > 100
+)
+  throw Error("Invalid local session pool");
 const responsesOK = new Rate("responses_ok");
 const endpointBudgets = {
   landing: 800,
@@ -37,7 +55,18 @@ const thresholds = {
   responses_ok: ["rate>0.99"],
   dropped_iterations: ["count==0"],
 };
-for (const [endpoint, p95] of Object.entries(endpointBudgets)) {
+const activeBudgets = Object.fromEntries(
+  Object.entries(endpointBudgets).filter(
+    ([endpoint]) =>
+      group === "mixed" ||
+      (group === "render"
+        ? endpoint === "landing"
+        : ["trees_api", "analytics_overview", "analytics_full"].includes(
+            endpoint,
+          )),
+  ),
+);
+for (const [endpoint, p95] of Object.entries(activeBudgets)) {
   thresholds[`http_req_duration{endpoint:${endpoint},phase:traffic}`] = [
     `p(95)<${p95}`,
     "p(99)<2500",
@@ -50,34 +79,44 @@ for (const [endpoint, p95] of Object.entries(endpointBudgets)) {
 export const options = {
   scenarios: {
     traffic:
-      profile === "load"
+      profile === "breakpoint"
         ? {
-            executor: "ramping-arrival-rate",
-            startRate: 1,
+            executor: "constant-arrival-rate",
+            rate,
             timeUnit: "1s",
-            preAllocatedVUs: 30,
-            maxVUs: 60,
-            stages: [
-              { duration: "15s", target: 5 },
-              { duration: "20s", target: 10 },
-              { duration: "20s", target: 10 },
-              { duration: "20s", target: 25 },
-              { duration: "30s", target: 25 },
-              { duration: "20s", target: 50 },
-              { duration: "30s", target: 50 },
-              { duration: "15s", target: 0 },
-            ],
+            duration: "45s",
+            preAllocatedVUs: Math.min(600, Math.max(100, rate)),
+            maxVUs: Math.min(1200, Math.max(200, rate * 2)),
             gracefulStop: "10s",
           }
-        : {
-            executor: "constant-arrival-rate",
-            rate: 2,
-            timeUnit: "1s",
-            duration: "20s",
-            preAllocatedVUs: 4,
-            maxVUs: 8,
-            gracefulStop: "10s",
-          },
+        : profile === "load"
+          ? {
+              executor: "ramping-arrival-rate",
+              startRate: 1,
+              timeUnit: "1s",
+              preAllocatedVUs: 30,
+              maxVUs: 60,
+              stages: [
+                { duration: "15s", target: 5 },
+                { duration: "20s", target: 10 },
+                { duration: "20s", target: 10 },
+                { duration: "20s", target: 25 },
+                { duration: "30s", target: 25 },
+                { duration: "20s", target: 50 },
+                { duration: "30s", target: 50 },
+                { duration: "15s", target: 0 },
+              ],
+              gracefulStop: "10s",
+            }
+          : {
+              executor: "constant-arrival-rate",
+              rate: 2,
+              timeUnit: "1s",
+              duration: "20s",
+              preAllocatedVUs: 4,
+              maxVUs: 8,
+              gracefulStop: "10s",
+            },
   },
   thresholds,
   maxRedirects: 0,
@@ -89,7 +128,13 @@ export const options = {
 function route(iteration) {
   const index = Math.floor(iteration / 10) % fixture.slugs.length;
   const slug = fixture.slugs[index];
-  switch (iteration % 10) {
+  const slot =
+    group === "render"
+      ? 0
+      : group === "api"
+        ? [6, 8, 9][iteration % 3]
+        : iteration % 10;
+  switch (slot) {
     case 0:
     case 1:
       return {
@@ -146,7 +191,14 @@ function route(iteration) {
 }
 function request(target, iteration, phase = "traffic") {
   const headers = { "Accept-Language": "pt-BR" };
-  if (target.auth) headers.Cookie = __ENV.SESSION_COOKIE;
+  // Keep locale rewrites internal; the Docker transport hostname is not the canonical loopback origin.
+  if (__ENV.LOCAL_HOST_HEADER) {
+    if (!/^localhost:\d+$/.test(__ENV.LOCAL_HOST_HEADER))
+      throw Error("Invalid local host header");
+    headers.Host = __ENV.LOCAL_HOST_HEADER;
+  }
+  if (target.auth)
+    headers.Cookie = sessionCookies[iteration % sessionCookies.length];
   // Only the isolated local fixture simulates separate visitors. The SQL rate limiter remains enabled.
   if (local)
     headers["X-Forwarded-For"] =
@@ -185,13 +237,16 @@ export default function traffic() {
 export function handleSummary(data) {
   const report = {
     profile,
+    label,
+    group,
+    targetRate: profile === "breakpoint" ? rate : null,
     baseUrl: base,
-    endpointBudgetsMs: endpointBudgets,
+    endpointBudgetsMs: activeBudgets,
     generatedAt: new Date().toISOString(),
     ...data,
   };
   const lines = ["\nGatree k6 — " + profile];
-  for (const [endpoint] of Object.entries(endpointBudgets)) {
+  for (const [endpoint] of Object.entries(activeBudgets)) {
     const duration =
       data.metrics[`http_req_duration{endpoint:${endpoint},phase:traffic}`]
         ?.values;
@@ -209,7 +264,7 @@ export function handleSummary(data) {
   );
   lines.push(`Threshold failures: ${failed.length}`, ...failed, "");
   return {
-    [`/results/${profile}-summary.json`]: JSON.stringify(report, null, 2),
+    [`/results/${label}-summary.json`]: JSON.stringify(report, null, 2),
     stdout: lines.join("\n"),
   };
 }

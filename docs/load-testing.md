@@ -29,6 +29,30 @@ O teste local simula IPs distintos da faixa de benchmark `198.18.0.0/15` para di
 
 Ao terminar ou falhar, o runner encerra sua instância Next e remove seu contêiner e credenciais temporárias. Os outros serviços Docker não são alterados. Os relatórios ficam em `reports/load/<timestamp>/`, ignorados pelo Git e pelo deploy: JSON com métricas e thresholds, HTML com gráficos, log do servidor e contagem final de eventos no banco. O build local fica configurado para esse ensaio; execute o build normal antes de usar uma implantação `--prebuilt`.
 
+## Descobrir o ponto de saturação local
+
+```sh
+npm run load:breakpoint
+```
+
+Esse perfil também aceita somente o fixture local. Usa 100 sessões JWT fictícias (para evitar concentrar todas as atualizações em uma única linha de sessão) e patamares independentes de 100, 200, 400, 800, 1.200 e 1.600 requisições/s, cada um por 45s. Cada patamar tem até 1.200 VUs disponíveis; VUs são recursos do gerador, não uma contagem de pessoas.
+
+A execução para de aumentar quando encontra falhas HTTP acima de 1%, mais de 1% de iterações descartadas ou p95 acima de 3s. Cruzar um SLO antes disso indica degradação, mesmo com HTTP 200. O limite superior é 1.600/s; se ele passar, o teste não deve afirmar que encontrou a capacidade máxima.
+
+Ao encontrar degradação, o runner testa um ponto intermediário, repete o primeiro patamar reprovado, faz diagnósticos separados de renderização da landing page e APIs autenticadas e verifica recuperação em 50/s. Antes de cada etapa há uma pausa de 8s, remoção somente dos eventos gerados no banco descartável e restauração dos buckets locais de rate limit. Os 20 mil eventos históricos são mantidos.
+
+O PostgreSQL temporário habilita `pg_stat_statements`. Um preload exclusivo do teste registra CPU do processo Next, utilização e atraso do event loop e memória. Outros observadores coletam conexões, atividade e esperas do PostgreSQL e CPU/memória dos contêineres do banco e do k6. Esses observadores não são importados pela aplicação em uso normal nem incluídos no deploy.
+
+Além dos relatórios por etapa, `breakpoint-index.json` guarda a taxa solicitada, erros, descartes e critérios reprovados; `*-sql.json` guarda os SQLs normalizados por custo. Os arquivos `node-samples.jsonl`, `database-samples.jsonl` e `docker-samples.jsonl` permitem distinguir limite da aplicação, banco ou gerador. Para agregar a telemetria depois:
+
+```sh
+node tests/load/summarize-breakpoint.mjs reports/load/<timestamp>
+```
+
+O runner alinha o header Host à origem localhost para evitar um salto de proxy adicional nos rewrites de locale. Para uma rodada de controle sem os diagnósticos extras, use `GATREE_BREAKPOINT_DIAGNOSTICS=0`. Para salvar um perfil V8, use `GATREE_K6_CPU_PROFILE=1`; o arquivo `node.cpuprofile` fica junto aos relatórios.
+
+Para repetir somente uma faixa, configure `GATREE_BREAKPOINT_RATES` com uma lista crescente entre 25 e 2.000/s. O runner continua limitado ao banco temporário e ao host local.
+
 ## Escopo local
 
 A suíte rejeita destinos remotos, inclusive a URL de produção do Gatree. O único comando fornecido é `npm run load:local`, com banco e sessão fictícios descartáveis.
@@ -42,6 +66,6 @@ A suíte rejeita destinos remotos, inclusive a URL de produção do Gatree. O ú
 - O aquecimento é marcado como `phase:warmup`; os thresholds e percentis por endpoint usam somente `phase:traffic`.
 - O ambiente local compartilha CPU entre aplicação, banco e gerador, e não representa cold starts, CDN, rede ou escala distribuída da Vercel. Um resultado aprovado demonstra somente a carga e a massa testadas.
 
-Resultados da execução inicial: [relatório](load-test-results.md).
+Resultados: [carga inicial](load-test-results.md) · [saturação e gargalos](load-test-breakpoint-results.md).
 
 Referências: [ramping arrival rate](https://grafana.com/docs/k6/latest/using-k6/scenarios/executors/ramping-arrival-rate/), [thresholds](https://grafana.com/docs/k6/latest/using-k6/thresholds/), [relatórios HTML](https://grafana.com/docs/k6/latest/results-output/web-dashboard/).

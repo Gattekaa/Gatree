@@ -93,35 +93,43 @@ try {
         };
       }),
     });
-  const sessionId = randomUUID();
-  await db.session.create({
-    data: {
-      id: sessionId,
-      sessionToken: sessionId,
-      userId: user.id,
-      expires: new Date(Date.now() + 3600000),
-      device: "k6 local fixture",
-    },
-  });
-  const cookieName = "authjs.session-token";
-  const token = await encode({
-    secret: process.env.AUTH_SECRET,
-    salt: cookieName,
-    token: {
-      id: user.id,
-      sub: user.id,
-      sessionId,
-      name: "K6 Fixture",
-      email: user.email,
-    },
-    maxAge: 3600,
-  });
+  const sessionCount = Number(process.env.GATREE_K6_SESSION_COUNT || 1);
+  if (!Number.isInteger(sessionCount) || sessionCount < 1 || sessionCount > 100)
+    throw Error("Invalid local session count");
+  const sessionCookies = [];
+  for (let i = 0; i < sessionCount; i++) {
+    const sessionId = randomUUID();
+    await db.session.create({
+      data: {
+        id: sessionId,
+        sessionToken: sessionId,
+        userId: user.id,
+        expires: new Date(Date.now() + 3600000),
+        device: "k6 local fixture " + i,
+      },
+    });
+    const cookieName = "authjs.session-token";
+    const token = await encode({
+      secret: process.env.AUTH_SECRET,
+      salt: cookieName,
+      token: {
+        id: user.id,
+        sub: user.id,
+        sessionId,
+        name: "K6 Fixture",
+        email: user.email,
+      },
+      maxAge: 3600,
+    });
+    sessionCookies.push(cookieName + "=" + token);
+  }
   console.log(
     JSON.stringify({
       slugs,
       linkIds,
       destination,
-      sessionCookie: `${cookieName}=${token}`,
+      sessionCookie: sessionCookies[0],
+      sessionCookies,
       seededEvents: 20000,
     }),
   );

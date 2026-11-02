@@ -153,6 +153,7 @@ A suíte k6 exercita páginas públicas, redirecionamentos e APIs autenticadas c
 
 ```bash
 npm run load:local
+npm run load:breakpoint
 ```
 
-[Execução e limites](docs/load-testing.md) · [Resultados medidos](docs/load-test-results.md)
+[Execução e limites](docs/load-testing.md) · [Resultados iniciais](docs/load-test-results.md) · [Saturação e gargalos](docs/load-test-breakpoint-results.md)
