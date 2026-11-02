@@ -26,10 +26,15 @@ async function compile(name, file, reference = false) {
       "const auth = async () => globalThis.__paritySession;",
     );
   if (name === "db")
-    source = source.replace(
-      "const pool = new Pool(",
-      "const pool = globalThis.__parityPool = new Pool(",
-    );
+    source = source
+      .replace(
+        "const pool = new Pool(",
+        "const pool = globalThis.__parityPool = new Pool(",
+      )
+      .replace(
+        "new PrismaClient({ adapter })",
+        'new PrismaClient({ adapter, log: [{emit: "event", level: "query"}] })',
+      );
   let output = ts.transpileModule(source, {
     compilerOptions: {
       target: ts.ScriptTarget.ES2022,
@@ -59,6 +64,11 @@ await compile("route-old", "app/api/trees/[slug]/analytics/route.ts", true);
 await compile("route-new", "app/api/trees/[slug]/analytics/route.ts");
 const load = (name) => import(pathToFileURL(join(scratch, name + ".mjs")).href);
 const { db } = await load("db");
+let queryCount = 0;
+db.$on("query", () => {
+  queryCount++;
+});
+const queryCounts = [];
 const old = await load("analytics-old"),
   current = await load("analytics");
 const beforeRoute = (await load("route-old")).GET,
@@ -113,8 +123,22 @@ async function response(handler, slug, period, metric) {
   return { status: r.status, body: await r.json() };
 }
 async function sameRoute(slug, period, metric) {
+  const start = queryCount;
   const a = await response(beforeRoute, slug, period, metric);
+  const middle = queryCount;
   const b = await response(afterRoute, slug, period, metric);
+  if (
+    slug === "parity-rich" &&
+    period === "7d" &&
+    process.env.TZ === "UTC" &&
+    now === RealDate.parse(instants[0])
+  ) {
+    queryCounts.push({
+      metric: metric || "full",
+      before: middle - start,
+      after: queryCount - middle,
+    });
+  }
   assert.deepStrictEqual(
     b,
     a,
@@ -299,8 +323,14 @@ try {
     first + 1,
     "Subsequent requests must see a newly inserted event",
   );
+  assert.ok(
+    queryCounts.find((row) => row.metric === "full").after <
+      queryCounts.find((row) => row.metric === "full").before,
+    "Full response must execute fewer queries",
+  );
   const result = {
     baseline,
+    queryCounts,
     comparisons,
     cases,
     strictJSONParity: true,

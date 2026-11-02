@@ -44,8 +44,6 @@ for (const n of profile.nodes)
 const self = new Map(),
   categories = {
     analytics: 0,
-    getTimeSeries: 0,
-    getVisitorStats: 0,
     dateFns: 0,
     prisma: 0,
     nextReact: 0,
