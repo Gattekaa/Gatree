@@ -157,4 +157,4 @@ npm run load:breakpoint
 npm run test:analytics:local
 ```
 
-[Execução e limites](docs/load-testing.md) · [Resultados iniciais](docs/load-test-results.md) · [Saturação e gargalos](docs/load-test-breakpoint-results.md)
+[Execução e limites](docs/load-testing.md) · [Resultados iniciais](docs/load-test-results.md) · [Saturação e gargalos](docs/load-test-breakpoint-results.md) · [Otimização e paridade de analytics](docs/analytics-optimization-results.md)

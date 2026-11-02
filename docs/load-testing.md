@@ -78,6 +78,6 @@ Nos patamares de `load:breakpoint`, `eventAudit` concilia eventos armazenados po
 - O aquecimento é marcado como `phase:warmup`; os thresholds e percentis por endpoint usam somente `phase:traffic`.
 - O ambiente local compartilha CPU entre aplicação, banco e gerador, e não representa cold starts, CDN, rede ou escala distribuída da Vercel. Um resultado aprovado demonstra somente a carga e a massa testadas.
 
-Resultados: [carga inicial](load-test-results.md) · [saturação e gargalos](load-test-breakpoint-results.md).
+Resultados: [carga inicial](load-test-results.md) · [saturação e gargalos](load-test-breakpoint-results.md) · [otimização e paridade de analytics](analytics-optimization-results.md).
 
 Referências: [ramping arrival rate](https://grafana.com/docs/k6/latest/using-k6/scenarios/executors/ramping-arrival-rate/), [thresholds](https://grafana.com/docs/k6/latest/using-k6/thresholds/), [relatórios HTML](https://grafana.com/docs/k6/latest/results-output/web-dashboard/).

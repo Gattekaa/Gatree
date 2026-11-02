@@ -1,5 +1,7 @@
 # Saturação local: resultado e gargalos
 
+Este documento registra a referência anterior à otimização. A comparação posterior está em [Otimização e paridade de analytics](analytics-optimization-results.md).
+
 Execução local de 1º de novembro de 2026 (America/Sao_Paulo). Código-base da aplicação: `0240686`, sem alteração no código de negócio. **Nenhum tráfego de teste foi enviado à produção nesta execução.** Foram feitos ensaios exploratórios e uma rodada de controle, ambos com banco descartável.
 
 ## Conclusão
