@@ -149,11 +149,10 @@ A área de afiliados recebe produtos capturados por uma extensão Chromium MV3 p
 
 ### Testes de carga
 
-A suíte k6 exercita páginas públicas, redirecionamentos e APIs autenticadas com carga progressiva e critérios de latência e falhas. O runner sobe uma instância de produção com PostgreSQL descartável, sessão fictícia, grants de runtime e 20 mil eventos históricos. Também há uma checagem leve do deploy, sem gerar cliques ou visualizações fictícias nas árvores reais.
+A suíte k6 exercita páginas públicas, redirecionamentos e APIs autenticadas com carga progressiva e critérios de latência e falhas. O runner sobe uma instância de produção com PostgreSQL descartável, sessão fictícia, grants de runtime e 20 mil eventos históricos. Os testes são restritos ao ambiente local isolado.
 
 ```bash
 npm run load:local
-npm run load:prod
 ```
 
 [Execução e limites](docs/load-testing.md) · [Resultados medidos](docs/load-test-results.md)

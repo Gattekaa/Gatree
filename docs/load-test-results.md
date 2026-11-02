@@ -36,7 +36,9 @@ O analytics completo foi o endpoint com maior p95 (46,7 ms), ainda abaixo de seu
 - Massa: 3 árvores, 60 links e 20.000 eventos históricos distribuídos em 14 dias.
 - Contêiner temporário, servidor e credenciais locais removidos após a execução.
 
-## Produção: checagem leve
+## Registro histórico: checagem leve já encerrada
+
+A suíte foi posteriormente restrita ao ambiente local. O comando e o perfil de produção foram removidos. Os números abaixo registram somente a checagem que já havia terminado.
 
 Destino: https://gatree.vercel.app. Foram **60 requests medidos em 30s (2/s)**, mais três requests de aquecimento. Apenas landing page, arquivo estático e resposta 401 esperada da API sem autenticação. Todos os checks passaram, sem erros ou descartes.
 

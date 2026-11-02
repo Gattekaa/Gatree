@@ -29,15 +29,9 @@ O teste local simula IPs distintos da faixa de benchmark `198.18.0.0/15` para di
 
 Ao terminar ou falhar, o runner encerra sua instância Next e remove seu contêiner e credenciais temporárias. Os outros serviços Docker não são alterados. Os relatórios ficam em `reports/load/<timestamp>/`, ignorados pelo Git e pelo deploy: JSON com métricas e thresholds, HTML com gráficos, log do servidor e contagem final de eventos no banco. O build local fica configurado para esse ensaio; execute o build normal antes de usar uma implantação `--prebuilt`.
 
-## Checagem leve da produção
+## Escopo local
 
-```sh
-npm run load:prod
-```
-
-O destino desse comando é fixo: `https://gatree.vercel.app`. São 2 requisições/s durante 30s, apenas landing page, `robots.txt` e a resposta 401 esperada da API sem autenticação. Não acessa árvores públicas, links de clique, imagens das lojas ou contas reais, e não cria eventos de analytics do Gatree. Usa verificações de status e conteúdo; o 401 esperado não conta como falha.
-
-Essa checagem confirma disponibilidade e latência do deploy com pouca carga. Não determina a capacidade máxima da Vercel ou do banco de produção. O script rejeita carga completa contra hosts remotos e credenciais no perfil de produção.
+A suíte rejeita destinos remotos, inclusive a URL de produção do Gatree. O único comando fornecido é `npm run load:local`, com banco e sessão fictícios descartáveis.
 
 ## Interpretar
 

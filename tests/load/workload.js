@@ -10,34 +10,25 @@ const base = (__ENV.BASE_URL || "http://host.docker.internal:3204").replace(
 const profile = __ENV.PROFILE || "smoke";
 const local =
   /^http:\/\/(?:localhost|127\.0\.0\.1|host\.docker\.internal):\d+$/.test(base);
-const productionSmoke = profile === "production-smoke";
-if (!["smoke", "load", "production-smoke"].includes(profile))
-  throw Error("Unknown PROFILE");
-if (!local && !(productionSmoke && base === "https://gatree.vercel.app"))
-  throw Error("Full load is restricted to the local fixture");
-if (productionSmoke && (__ENV.SESSION_COOKIE || __ENV.FIXTURE_JSON))
-  throw Error("Production smoke must be anonymous");
-const fixture = productionSmoke
-  ? null
-  : JSON.parse(__ENV.FIXTURE_JSON || "null");
+if (!["smoke", "load"].includes(profile)) throw Error("Unknown PROFILE");
+if (!local)
+  throw Error("Load tests are restricted to the isolated local fixture");
+const fixture = JSON.parse(__ENV.FIXTURE_JSON || "null");
 if (
-  !productionSmoke &&
-  (!fixture?.slugs?.length ||
-    !fixture?.linkIds?.length ||
-    !__ENV.SESSION_COOKIE)
+  !fixture?.slugs?.length ||
+  !fixture?.linkIds?.length ||
+  !__ENV.SESSION_COOKIE
 )
   throw Error("Use npm run load:local to create an isolated fixture");
 const responsesOK = new Rate("responses_ok");
-const endpointBudgets = productionSmoke
-  ? { landing: 1200, static: 300, auth_guard: 700 }
-  : {
-      landing: 800,
-      tree: 500,
-      click: 300,
-      trees_api: 500,
-      analytics_overview: 1000,
-      analytics_full: 1500,
-    };
+const endpointBudgets = {
+  landing: 800,
+  tree: 500,
+  click: 300,
+  trees_api: 500,
+  analytics_overview: 1000,
+  analytics_full: 1500,
+};
 const thresholds = {
   http_req_failed: [
     { threshold: "rate<0.01" },
@@ -82,7 +73,7 @@ export const options = {
             executor: "constant-arrival-rate",
             rate: 2,
             timeUnit: "1s",
-            duration: productionSmoke ? "30s" : "20s",
+            duration: "20s",
             preAllocatedVUs: 4,
             maxVUs: 8,
             gracefulStop: "10s",
@@ -96,28 +87,6 @@ export const options = {
 };
 
 function route(iteration) {
-  if (productionSmoke) {
-    return [
-      {
-        endpoint: "landing",
-        path: "/",
-        status: 200,
-        verify: (r) => r.body.includes("Gatree"),
-      },
-      {
-        endpoint: "static",
-        path: "/robots.txt",
-        status: 200,
-        verify: (r) => r.body.toLowerCase().includes("user-agent"),
-      },
-      {
-        endpoint: "auth_guard",
-        path: "/api/trees",
-        status: 401,
-        verify: (r) => r.json("error") === "Unauthorized",
-      },
-    ][iteration % 3];
-  }
   const index = Math.floor(iteration / 10) % fixture.slugs.length;
   const slug = fixture.slugs[index];
   switch (iteration % 10) {
@@ -205,7 +174,7 @@ function request(target, iteration, phase = "traffic") {
 }
 export function setup() {
   // Fail before generating load if the server, fixture or authentication is wrong.
-  const cases = productionSmoke ? [0, 1, 2] : [0, 2, 5, 6, 8, 9];
+  const cases = [0, 2, 5, 6, 8, 9];
   for (const iteration of cases)
     if (!request(route(iteration), iteration + 90000, "warmup"))
       throw Error("Preflight failed; inspect the local server log");
