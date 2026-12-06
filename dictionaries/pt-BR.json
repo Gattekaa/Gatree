@@ -331,6 +331,10 @@
     }
   },
   "marketing": {
+    "seo": {
+      "title": "Árvore de links grátis para sua bio",
+      "description": "Reúna links, vídeos, músicas e projetos em uma página personalizada. Crie sua árvore grátis no Gatree, compartilhe na bio e acompanhe visitas e cliques."
+    },
     "ui": {
       "skipToContent": "Pular para o conteúdo",
       "navigation": "Navegação principal",

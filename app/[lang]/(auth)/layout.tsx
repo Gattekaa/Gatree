@@ -4,6 +4,11 @@ import { getDictionary } from "@/lib/i18n/dictionaries";
 import { ArrowLeft } from "lucide-react";
 import localFont from "next/font/local";
 import Link from "next/link";
+import type { Metadata } from "next";
+
+export const metadata: Metadata = {
+  robots: { index: false, follow: true },
+};
 
 const outfit = localFont({
   src: "../../../node_modules/@fontsource-variable/outfit/files/outfit-latin-wght-normal.woff2",

@@ -12,8 +12,8 @@ export async function generateMetadata({
   const dict = await getDictionary(lang as Locale);
 
   return generateLocaleMetadata(lang as Locale, "/", {
-    title: dict.marketing.hero.headline,
-    description: dict.marketing.hero.subtitle,
+    title: dict.marketing.seo.title,
+    description: dict.marketing.seo.description,
   });
 }
 

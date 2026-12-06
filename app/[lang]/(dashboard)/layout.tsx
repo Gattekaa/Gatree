@@ -12,6 +12,11 @@ import { headers } from "next/headers";
 import { safeReturnTo } from "@/lib/return-to";
 import { redirect } from "next/navigation";
 import localFont from "next/font/local";
+import type { Metadata } from "next";
+
+export const metadata: Metadata = {
+  robots: { index: false, follow: true },
+};
 
 const outfit = localFont({
   src: "../../../node_modules/@fontsource-variable/outfit/files/outfit-latin-wght-normal.woff2",

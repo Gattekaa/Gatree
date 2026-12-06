@@ -10,7 +10,7 @@
     "seed": "npx tsx prisma/seed.ts",
     "seed:showcase": "npx tsx prisma/seed-showcase.ts",
     "extension:package": "node scripts/package-extension.mjs",
-    "test": "node --import tsx --test lib/*.test.ts components/editor/*.test.ts components/onboarding/*.test.ts extensions/gatree-capture/capture.test.mjs",
+    "test": "node --import tsx --test lib/*.test.ts lib/i18n/*.test.ts components/editor/*.test.ts components/onboarding/*.test.ts extensions/gatree-capture/capture.test.mjs",
     "load:local": "node tests/load/run-local.mjs",
     "load:breakpoint": "node tests/load/run-local.mjs --breakpoint",
     "test:analytics:local": "node tests/load/run-local.mjs --analytics-parity",

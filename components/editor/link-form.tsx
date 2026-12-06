@@ -936,7 +936,7 @@ function LinkPreview({
             frameBorder="0"
             allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
             loading="lazy"
-            className=""
+            className="block w-full rounded-[12px] border-0 bg-transparent [color-scheme:normal]"
             title={label}
           />
         );

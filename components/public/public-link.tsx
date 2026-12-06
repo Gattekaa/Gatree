@@ -204,7 +204,7 @@ function SpotifyEmbed({ link }: { link: Link }) {
   const height = isTrack ? "152" : "352";
 
   return (
-    <div className="overflow-hidden rounded-xl">
+    <div className="overflow-hidden rounded-[12px]">
       <iframe
         src={embedUrl}
         width="100%"
@@ -212,7 +212,7 @@ function SpotifyEmbed({ link }: { link: Link }) {
         frameBorder="0"
         allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
         loading="lazy"
-        className="block"
+        className="block w-full rounded-[12px] border-0 bg-transparent [color-scheme:normal]"
         title={link.label || "Spotify"}
       />
     </div>

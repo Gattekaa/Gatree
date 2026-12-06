@@ -331,6 +331,10 @@
     }
   },
   "marketing": {
+    "seo": {
+      "title": "Free link-in-bio page for your content",
+      "description": "Bring your links, videos, music and projects together on a custom page. Create your free Gatree, share it in your bio and track visits and clicks."
+    },
     "ui": {
       "skipToContent": "Skip to content",
       "navigation": "Main navigation",

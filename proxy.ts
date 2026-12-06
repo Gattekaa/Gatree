@@ -11,6 +11,7 @@ import {
   stripLocale,
 } from "@/lib/security-policy";
 import { NextResponse, type NextRequest } from "next/server";
+import { preferredLocale } from "@/lib/i18n/preferred-locale";
 
 const SESSION_COOKIES = [
   "authjs.session-token",
@@ -95,11 +96,7 @@ export function proxy(request: NextRequest) {
 export function detectLocale(request: NextRequest): Locale {
   const cookieLocale = request.cookies.get(LOCALE_COOKIE_NAME)?.value;
   if (cookieLocale && isValidLocale(cookieLocale)) return cookieLocale;
-  return /(?:^|,)\s*en(?:-|;|,|$)/i.test(
-    request.headers.get("accept-language") || "",
-  )
-    ? "en"
-    : DEFAULT_LOCALE;
+  return preferredLocale(request.headers.get("accept-language") || "");
 }
 
 function shouldSkip(path: string) {

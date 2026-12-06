@@ -172,7 +172,7 @@ export function PreviewContent({
                   return (
                     <div
                       key={link.id}
-                      className="overflow-hidden rounded-lg border border-white/6 bg-white/2"
+                      className="overflow-hidden rounded-[12px]"
                     >
                       <iframe
                         src={`https://open.spotify.com/embed/${match[1]}/${match[2]}?theme=0`}
@@ -181,6 +181,7 @@ export function PreviewContent({
                         frameBorder="0"
                         allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
                         loading="lazy"
+                        className="block w-full rounded-[12px] border-0 bg-transparent [color-scheme:normal]"
                         title={link.label || "Spotify"}
                       />
                       {link.label && (
