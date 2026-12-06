@@ -1,9 +1,8 @@
 import { QueryProvider } from "@/components/providers/query-provider";
 import { ThemeProvider } from "@/components/providers/theme-provider";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { GeistMono } from "geist/font/mono";
 import type { Metadata, Viewport } from "next";
-import { Inter } from "next/font/google";
+import { Geist_Mono, Inter } from "next/font/google";
 import { headers } from "next/headers";
 import Script from "next/script";
 import { Toaster } from "sonner";
@@ -14,6 +13,27 @@ const inter = Inter({
   preload: false,
   subsets: ["latin"],
   weight: ["400", "500", "600", "700"],
+});
+
+// Keep mono available to the app without preloading the full font on every route.
+const GeistMono = Geist_Mono({
+  variable: "--font-geist-mono",
+  preload: false,
+  subsets: ["latin"],
+  weight: "variable",
+  display: "swap",
+  adjustFontFallback: false,
+  fallback: [
+    "ui-monospace",
+    "SFMono-Regular",
+    "Roboto Mono",
+    "Menlo",
+    "Monaco",
+    "Liberation Mono",
+    "DejaVu Sans Mono",
+    "Courier New",
+    "monospace",
+  ],
 });
 
 export const viewport: Viewport = {

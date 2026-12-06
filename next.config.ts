@@ -9,6 +9,7 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   images: {
     qualities: [75, 95],
+    imageSizes: [32, 48, 64, 96, 128, 256, 384, 512, 544, 576],
     remotePatterns: [
       ...SHEIN_IMAGE_HOSTS.map(hostname => ({ protocol: "https" as const, hostname, port: "", pathname: "/**" })),
       ...SHOPEE_IMAGE_HOSTS.map(hostname => ({ protocol: "https" as const, hostname, port: "", pathname: "/file/**", search: "" })),
