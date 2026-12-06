@@ -1,5 +1,6 @@
 "use client";
 
+import { useNearViewport } from "@/hooks/use-near-viewport";
 import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
@@ -9,11 +10,14 @@ gsap.registerPlugin(useGSAP, ScrollTrigger);
 
 export function MotionBridge({ words }: { words: string[] }) {
   const root = useRef<HTMLElement>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
+  const nearViewport = useNearViewport(root);
 
   useGSAP(
     () => {
       const element = root.current;
-      if (!element) return;
+      const stage = stageRef.current;
+      if (!nearViewport || !element || !stage) return;
       const media = gsap.matchMedia(element);
       media.add(
         {
@@ -30,11 +34,11 @@ export function MotionBridge({ words }: { words: string[] }) {
             element.dataset.immersive = "true";
             const trajectory = gsap.timeline({
               scrollTrigger: {
-                trigger: element,
+                trigger: stage,
                 start: "top 96px",
                 end: () => `+=${window.innerHeight * 0.75}`,
-                pin: element,
-                pinSpacing: true,
+                pin: stage,
+                pinSpacing: false,
                 scrub: 0.45,
                 invalidateOnRefresh: true,
               },
@@ -101,28 +105,35 @@ export function MotionBridge({ words }: { words: string[] }) {
       );
       return () => media.revert();
     },
-    { scope: root, dependencies: [words], revertOnUpdate: true },
+    { scope: root, dependencies: [words, nearViewport], revertOnUpdate: true },
   );
 
   return (
     <section
       ref={root}
       aria-label={words.join(" ")}
-      className="group/bridge relative isolate overflow-hidden border-y border-marketing-border bg-marketing-accent-ink px-5 py-20 sm:py-24 data-[immersive=true]:flex data-[immersive=true]:h-[calc(100dvh-110px)] data-[immersive=true]:items-center data-[immersive=true]:justify-center data-[immersive=true]:py-0"
+      className="group/bridge relative [@media(min-width:1024px)_and_(min-height:680px)_and_(prefers-reduced-motion:no-preference)]:pb-[75vh]"
     >
+      {/* Reserve the former pin spacing before hydration so setup cannot move later sections. */}
       <div
-        aria-hidden="true"
-        className="relative z-10 mx-auto flex w-full max-w-[1440px] flex-col items-center gap-3"
+        ref={stageRef}
+        data-motion-bridge-stage
+        className="border-marketing-border bg-marketing-accent-ink relative isolate overflow-hidden border-y px-5 py-20 sm:py-24 [@media(min-width:1024px)_and_(min-height:680px)_and_(prefers-reduced-motion:no-preference)]:flex [@media(min-width:1024px)_and_(min-height:680px)_and_(prefers-reduced-motion:no-preference)]:h-[calc(100dvh-110px)] [@media(min-width:1024px)_and_(min-height:680px)_and_(prefers-reduced-motion:no-preference)]:items-center [@media(min-width:1024px)_and_(min-height:680px)_and_(prefers-reduced-motion:no-preference)]:justify-center [@media(min-width:1024px)_and_(min-height:680px)_and_(prefers-reduced-motion:no-preference)]:py-0"
       >
-        {words.map((word, index) => (
-          <div
-            key={word}
-            data-bridge-word
-            className={`w-max whitespace-nowrap text-[clamp(3rem,14vw,12rem)] font-semibold uppercase leading-[.98] tracking-[-.065em] group-data-[immersive=true]/bridge:text-[min(13vw,20dvh,190px)] ${index === 1 ? "text-marketing-accent" : "text-marketing-accent-ink [text-shadow:1px_0_#e9ecd9,-1px_0_#e9ecd9,0_1px_#e9ecd9,0_-1px_#e9ecd9]"}`}
-          >
-            {word}
-          </div>
-        ))}
+        <div
+          aria-hidden="true"
+          className="relative z-10 mx-auto flex w-full max-w-[1440px] flex-col items-center gap-3"
+        >
+          {words.map((word, index) => (
+            <div
+              key={word}
+              data-bridge-word
+              className={`w-max text-[clamp(3rem,14vw,12rem)] leading-[.98] font-semibold tracking-[-.065em] whitespace-nowrap uppercase [@media(min-width:1024px)_and_(min-height:680px)_and_(prefers-reduced-motion:no-preference)]:text-[min(13vw,20dvh,190px)] ${index === 1 ? "text-marketing-accent" : "text-marketing-accent-ink [text-shadow:1px_0_#e9ecd9,-1px_0_#e9ecd9,0_1px_#e9ecd9,0_-1px_#e9ecd9]"}`}
+            >
+              {word}
+            </div>
+          ))}
+        </div>
       </div>
     </section>
   );

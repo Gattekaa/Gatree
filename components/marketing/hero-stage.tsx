@@ -31,6 +31,31 @@ export function HeroStage({
   const artRef = useRef<HTMLDivElement>(null);
   const introPlayed = useRef(false);
   const [resizeRevision, setResizeRevision] = useState(0);
+  const [showField, setShowField] = useState(false);
+
+  useEffect(() => {
+    const element = root.current;
+    if (!element) return;
+    let frame = 0;
+    const activate = () => {
+      setShowField(true);
+      element.removeEventListener("gatree:scene-progress", onProgress);
+      window.cancelAnimationFrame(frame);
+    };
+    const onProgress = (event: Event) => {
+      const progress = (event as CustomEvent<number>).detail;
+      if (typeof progress === "number" && progress > 0) activate();
+    };
+    element.addEventListener("gatree:scene-progress", onProgress);
+    // A restored scroll position may publish before this passive effect subscribes.
+    frame = window.requestAnimationFrame(() => {
+      if (Number(element.dataset.sceneProgress) > 0) activate();
+    });
+    return () => {
+      element.removeEventListener("gatree:scene-progress", onProgress);
+      window.cancelAnimationFrame(frame);
+    };
+  }, []);
 
   useEffect(() => {
     let timer = 0;
@@ -62,7 +87,7 @@ export function HeroStage({
         },
         (context) => {
           if (!context.conditions?.motion) return;
-          if (!introPlayed.current) {
+          if (context.conditions?.immersive && !introPlayed.current) {
             introPlayed.current = true;
             const intro = gsap.timeline({ defaults: { ease: "power3.out" } });
             intro
@@ -430,7 +455,9 @@ export function HeroStage({
               aria-hidden="true"
               className="pointer-events-none absolute inset-0 overflow-hidden rounded-[32px] opacity-0 motion-reduce:hidden"
             >
-              <CinematicField variant="portal" className="absolute inset-0" />
+              {showField && (
+                <CinematicField variant="portal" className="absolute inset-0" />
+              )}
             </div>
             <div
               data-hero-portrait-depth

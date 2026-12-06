@@ -1,5 +1,6 @@
 "use client";
 
+import { useNearViewport } from "@/hooks/use-near-viewport";
 import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
@@ -52,6 +53,7 @@ export function UniverseScene({
   const root = useRef<HTMLElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const artRef = useRef<HTMLDivElement>(null);
+  const nearViewport = useNearViewport(root, "100px 0px");
   const persona = campaign.audience.items[0];
 
   useGSAP(
@@ -59,7 +61,7 @@ export function UniverseScene({
       const element = root.current;
       const stage = stageRef.current;
       const art = artRef.current;
-      if (!element || !stage || !art) return;
+      if (!nearViewport || !element || !stage || !art) return;
       const media = gsap.matchMedia();
       media.add(
         {
@@ -85,14 +87,20 @@ export function UniverseScene({
           let artHeight = 0;
           let hubWidth = 108;
           let hubHeight = 108;
-          const nodeSizes = new Map<HTMLElement, { width: number; height: number }>();
+          const nodeSizes = new Map<
+            HTMLElement,
+            { width: number; height: number }
+          >();
           const measure = () => {
             artWidth = art.clientWidth;
             artHeight = art.clientHeight;
             hubWidth = hub?.clientWidth || 108;
             hubHeight = hub?.clientHeight || 108;
             for (const node of nodes) {
-              nodeSizes.set(node, { width: node.clientWidth, height: node.clientHeight });
+              nodeSizes.set(node, {
+                width: node.clientWidth,
+                height: node.clientHeight,
+              });
             }
           };
           measure();
@@ -116,6 +124,7 @@ export function UniverseScene({
                 ? () => `+=${window.innerHeight * 1.15}`
                 : "bottom 60%",
               pin: pinned ? stage : false,
+              pinSpacing: false,
               scrub: 0.45,
               invalidateOnRefresh: true,
               onRefreshInit: measure,
@@ -128,7 +137,9 @@ export function UniverseScene({
             const coordinate = (axis: "x" | "y", fraction: number) => {
               const size = axis === "x" ? artWidth : artHeight;
               const nodeSize =
-                axis === "x" ? nodeSizes.get(node)!.width : nodeSizes.get(node)!.height;
+                axis === "x"
+                  ? nodeSizes.get(node)!.width
+                  : nodeSizes.get(node)!.height;
               const limit = Math.max(0, size / 2 - nodeSize * 0.5 - 8);
               if (axis === "x" && artWidth < 640)
                 fraction = Math.sign(fraction) * 0.35;
@@ -224,7 +235,7 @@ export function UniverseScene({
       );
       return () => media.revert();
     },
-    { scope: root },
+    { scope: root, dependencies: [nearViewport], revertOnUpdate: true },
   );
 
   return (
@@ -234,136 +245,141 @@ export function UniverseScene({
       aria-label={campaign.statement.line1 + " " + campaign.statement.line2}
       className="group/universe scroll-mt-24 px-5 py-24 sm:px-8 lg:px-10 lg:py-32"
     >
-      <div
-        ref={stageRef}
-        data-universe-stage
-        data-universe-phase="1"
-        className="mx-auto flex max-w-[1280px] flex-col text-center group-data-[pinned=true]/universe:h-[calc(100dvh-110px)] group-data-[pinned=true]/universe:max-h-[860px]"
-      >
-        <div className="relative z-20 shrink-0">
-          <div className="grid">
-            <h2
-              data-universe-start
-              className="col-start-1 row-start-1 mx-auto max-w-4xl text-balance text-[clamp(2.4rem,5.2vw,4.7rem)] font-semibold leading-[1.04] tracking-[-.055em]"
-            >
-              {campaign.statement.line1}{" "}
-              <span className="text-marketing-accent-text">
-                {campaign.statement.line2}
-              </span>
-            </h2>
-            <p
-              data-universe-end
-              aria-hidden="true"
-              className="col-start-1 row-start-1 mx-auto max-w-4xl text-balance text-[clamp(2.4rem,5.2vw,4.7rem)] font-semibold leading-[1.04] tracking-[-.055em] text-marketing-accent-text opacity-0"
-            >
-              {campaign.universe.assembledTitle}
+      {/* Space matches the scroll distance even before GSAP creates its pin spacer. */}
+      <div className="mx-auto max-w-[1280px] [@media(min-width:1024px)_and_(min-height:760px)_and_(prefers-reduced-motion:no-preference)]:pb-[115vh]">
+        <div
+          ref={stageRef}
+          data-universe-stage
+          data-universe-phase="1"
+          className="flex w-full flex-col text-center [@media(min-width:1024px)_and_(min-height:760px)_and_(prefers-reduced-motion:no-preference)]:h-[calc(100dvh-110px)] [@media(min-width:1024px)_and_(min-height:760px)_and_(prefers-reduced-motion:no-preference)]:max-h-[860px]"
+        >
+          <div className="relative z-20 shrink-0">
+            <div className="grid">
+              <h2
+                data-universe-start
+                className="col-start-1 row-start-1 mx-auto max-w-4xl text-[clamp(2.4rem,5.2vw,4.7rem)] leading-[1.04] font-semibold tracking-[-.055em] text-balance"
+              >
+                {campaign.statement.line1}{" "}
+                <span className="text-marketing-accent-text">
+                  {campaign.statement.line2}
+                </span>
+              </h2>
+              <p
+                data-universe-end
+                aria-hidden="true"
+                className="text-marketing-accent-text col-start-1 row-start-1 mx-auto max-w-4xl text-[clamp(2.4rem,5.2vw,4.7rem)] leading-[1.04] font-semibold tracking-[-.055em] text-balance opacity-0"
+              >
+                {campaign.universe.assembledTitle}
+              </p>
+            </div>
+            <p className="text-marketing-muted mx-auto mt-4 max-w-xl text-sm leading-relaxed text-pretty sm:text-base">
+              {campaign.universe.description}
             </p>
           </div>
-          <p className="mx-auto mt-4 max-w-xl text-pretty text-sm leading-relaxed text-marketing-muted sm:text-base">
-            {campaign.universe.description}
-          </p>
-        </div>
-        <div
-          ref={artRef}
-          data-universe-art
-          className="relative isolate mx-auto mt-5 flex h-[490px] min-h-[440px] w-full min-w-0 flex-1 items-center justify-center overflow-hidden [perspective:1100px] sm:h-[560px] group-data-[pinned=true]/universe:min-h-0"
-        >
           <div
-            data-universe-field
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 -z-10 opacity-100"
-          >
-            <CinematicField variant="network" className="absolute inset-0" />
-          </div>
-          <div
-            className="pointer-events-none absolute left-1/2 top-1/2 z-10 -translate-x-1/2 -translate-y-1/2"
-            aria-hidden="true"
+            ref={artRef}
+            data-universe-art
+            className="relative isolate mx-auto mt-5 flex h-[490px] min-h-[440px] w-full min-w-0 flex-1 items-center justify-center overflow-hidden [perspective:1100px] sm:h-[560px] [@media(min-width:1024px)_and_(min-height:760px)_and_(prefers-reduced-motion:no-preference)]:min-h-0"
           >
             <div
-              data-universe-hub
-              className="hidden size-10 min-[374px]:size-16 flex-col items-center justify-center gap-0.5 rounded-xl min-[374px]:rounded-2xl border border-[#f0cf56]/35 bg-[#191a17] text-white shadow-[0_12px_40px_#00000020] group-data-[motion=true]/universe:flex lg:size-[150px] lg:gap-2 lg:rounded-[28px]"
+              data-universe-field
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 -z-10 opacity-100"
             >
-              <GatreeLogo
-                size="lg"
-                className="h-5 w-5 text-[#f0cf56] min-[374px]:h-7 min-[374px]:w-7 lg:h-16 lg:w-16"
-              />
-              <span className="text-[8px] font-semibold tracking-[-.05em] min-[374px]:text-[11px] lg:text-[23px]">
-                Gatree
-              </span>
+              {nearViewport ? (
+                <CinematicField variant="network" className="absolute inset-0" />
+              ) : null}
+            </div>
+            <div
+              className="pointer-events-none absolute top-1/2 left-1/2 z-10 -translate-x-1/2 -translate-y-1/2"
+              aria-hidden="true"
+            >
+              <div
+                data-universe-hub
+                className="hidden size-10 flex-col items-center justify-center gap-0.5 rounded-xl border border-[#f0cf56]/35 bg-[#191a17] text-white shadow-[0_12px_40px_#00000020] group-data-[motion=true]/universe:flex min-[374px]:size-16 min-[374px]:rounded-2xl lg:size-[150px] lg:gap-2 lg:rounded-[28px]"
+              >
+                <GatreeLogo
+                  size="lg"
+                  className="h-5 w-5 text-[#f0cf56] min-[374px]:h-7 min-[374px]:w-7 lg:h-16 lg:w-16"
+                />
+                <span className="text-[8px] font-semibold tracking-[-.05em] min-[374px]:text-[11px] lg:text-[23px]">
+                  Gatree
+                </span>
+              </div>
+            </div>
+            {campaign.universe.nodes.map((label, index) => {
+              const Icon = icons[index];
+              return (
+                <div
+                  key={label}
+                  aria-hidden="true"
+                  style={
+                    {
+                      "--node-x": `${50 + positions[index][0] * 100}%`,
+                      "--node-y": `${50 + positions[index][1] * 100}%`,
+                    } as CSSProperties
+                  }
+                  className="pointer-events-none absolute top-[var(--node-y)] left-[var(--node-x)] z-0 hidden -translate-x-1/2 -translate-y-1/2 group-data-[motion=true]/universe:top-1/2 group-data-[motion=true]/universe:left-1/2 group-data-[motion=true]/universe:block"
+                >
+                  <div
+                    data-universe-node
+                    className="border-marketing-accent/15 bg-marketing-surface text-marketing-ink flex h-[72px] w-[108px] items-center justify-center gap-2 rounded-xl border px-3 lg:h-[84px] lg:w-[166px]"
+                  >
+                    <Icon
+                      aria-hidden="true"
+                      className="text-marketing-accent-text size-[18px] shrink-0 lg:size-[22px]"
+                      strokeWidth={1.5}
+                    />
+                    <span className="text-[11px] font-medium lg:text-sm">
+                      {label}
+                    </span>
+                  </div>
+                </div>
+              );
+            })}
+            <div className="relative z-10 flex flex-col items-center">
+              <figure
+                data-universe-phone
+                className="w-[260px] max-w-[calc(100vw-56px)] overflow-hidden rounded-[28px] border border-white/20 bg-[#191a17] text-white shadow-[0_18px_60px_#00000030] lg:w-[340px] [&>div]:py-4 [&>div>div:first-child]:size-10 [&>div>div:last-child]:mt-4 [&>div>div:nth-last-child(2)]:mt-4 [&>div>div:nth-last-child(2)]:gap-2 [&>div>div:nth-last-child(2)>div]:py-2"
+              >
+                <figcaption className="border-b border-white/10 px-3 py-2 text-[10px] text-white/60">
+                  {campaign.audience.exampleLabel}
+                </figcaption>
+                <PreviewContent
+                  tree={{
+                    title: persona.profileName,
+                    description: persona.bio,
+                    avatar: null,
+                    linkStyle: {
+                      variant: "filled",
+                      radius: "pill",
+                      bgColor: "#f0cf56",
+                      textColor: "#171714",
+                      shadowColor: "#171714",
+                    },
+                  }}
+                  mockLinks={persona.links}
+                  size="sm"
+                  presentation="marketing"
+                />
+              </figure>
+              <p
+                data-universe-address
+                className="border-marketing-accent/30 bg-marketing-accent/10 text-marketing-accent-text mt-4 rounded-full border px-4 py-2 text-xs font-semibold sm:text-sm"
+              >
+                {profileAddress}
+              </p>
             </div>
           </div>
-          {campaign.universe.nodes.map((label, index) => {
-            const Icon = icons[index];
-            return (
-              <div
-                key={label}
-                aria-hidden="true"
-                style={
-                  {
-                    "--node-x": `${50 + positions[index][0] * 100}%`,
-                    "--node-y": `${50 + positions[index][1] * 100}%`,
-                  } as CSSProperties
-                }
-                className="pointer-events-none absolute left-[var(--node-x)] top-[var(--node-y)] z-0 hidden -translate-x-1/2 -translate-y-1/2 group-data-[motion=true]/universe:left-1/2 group-data-[motion=true]/universe:top-1/2 group-data-[motion=true]/universe:block"
-              >
-                <div
-                  data-universe-node
-                  className="flex h-[72px] w-[108px] items-center justify-center gap-2 rounded-xl border border-marketing-accent/15 bg-marketing-surface px-3 text-marketing-ink lg:h-[84px] lg:w-[166px]"
-                >
-                  <Icon
-                    aria-hidden="true"
-                    className="size-[18px] shrink-0 text-marketing-accent-text lg:size-[22px]"
-                    strokeWidth={1.5}
-                  />
-                  <span className="text-[11px] font-medium lg:text-sm">
-                    {label}
-                  </span>
-                </div>
-              </div>
-            );
-          })}
-          <div className="relative z-10 flex flex-col items-center">
-            <figure
-              data-universe-phone
-              className="w-[260px] max-w-[calc(100vw-56px)] overflow-hidden rounded-[28px] border border-white/20 bg-[#191a17] text-white shadow-[0_18px_60px_#00000030] lg:w-[340px] [&>div]:py-4 [&>div>div:first-child]:size-10 [&>div>div:nth-last-child(2)]:mt-4 [&>div>div:nth-last-child(2)]:gap-2 [&>div>div:nth-last-child(2)>div]:py-2 [&>div>div:last-child]:mt-4"
-            >
-              <figcaption className="border-b border-white/10 px-3 py-2 text-[10px] text-white/60">
-                {campaign.audience.exampleLabel}
-              </figcaption>
-              <PreviewContent
-                tree={{
-                  title: persona.profileName,
-                  description: persona.bio,
-                  avatar: null,
-                  linkStyle: {
-                    variant: "filled",
-                    radius: "pill",
-                    bgColor: "#f0cf56",
-                    textColor: "#171714",
-                    shadowColor: "#171714",
-                  },
-                }}
-                mockLinks={persona.links}
-                size="sm"
-                presentation="marketing"
-              />
-            </figure>
-            <p
-              data-universe-address
-              className="mt-4 rounded-full border border-marketing-accent/30 bg-marketing-accent/10 px-4 py-2 text-xs font-semibold text-marketing-accent-text sm:text-sm"
-            >
-              {profileAddress}
-            </p>
-          </div>
+          <p className="text-marketing-muted mt-2 text-xs motion-reduce:hidden">
+            {campaign.universe.hint}
+          </p>
+          <ul className="text-marketing-muted mt-4 flex flex-wrap justify-center gap-x-4 gap-y-2 text-xs group-data-[motion=true]/universe:hidden">
+            {campaign.universe.nodes.map((label) => (
+              <li key={label}>{label}</li>
+            ))}
+          </ul>
         </div>
-        <p className="mt-2 text-xs text-marketing-muted motion-reduce:hidden">
-          {campaign.universe.hint}
-        </p>
-        <ul className="mt-4 flex flex-wrap justify-center gap-x-4 gap-y-2 text-xs text-marketing-muted group-data-[motion=true]/universe:hidden">
-          {campaign.universe.nodes.map((label) => (
-            <li key={label}>{label}</li>
-          ))}
-        </ul>
       </div>
     </section>
   );

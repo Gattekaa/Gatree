@@ -5,6 +5,7 @@ import { Sidebar } from "@/components/shared/sidebar";
 import { Topbar } from "@/components/shared/topbar";
 import { ProductShell } from "@/components/shared/product-shell";
 import { TourProvider } from "@/components/onboarding/tour-provider";
+import { QueryProvider } from "@/components/providers/query-provider";
 import { auth } from "@/lib/auth";
 import type { Locale } from "@/lib/i18n/config";
 import { getDictionary } from "@/lib/i18n/dictionaries";
@@ -35,18 +36,20 @@ export default async function DashboardLayout({
   const { lang } = await params;
   const dict = await getDictionary(lang as Locale);
   return (
-    <Suspense
-      fallback={
-        <ProductLoadingShell
-          label={dict.common.loading}
-          fontClassName={outfit.variable}
-        />
-      }
-    >
-      <AuthenticatedDashboardLayout lang={lang} dict={dict}>
-        {children}
-      </AuthenticatedDashboardLayout>
-    </Suspense>
+    <QueryProvider>
+      <Suspense
+        fallback={
+          <ProductLoadingShell
+            label={dict.common.loading}
+            fontClassName={outfit.variable}
+          />
+        }
+      >
+        <AuthenticatedDashboardLayout lang={lang} dict={dict}>
+          {children}
+        </AuthenticatedDashboardLayout>
+      </Suspense>
+    </QueryProvider>
   );
 }
 

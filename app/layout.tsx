@@ -1,4 +1,3 @@
-import { QueryProvider } from "@/components/providers/query-provider";
 import { ThemeProvider } from "@/components/providers/theme-provider";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import type { Metadata, Viewport } from "next";
@@ -91,9 +90,7 @@ export default async function RootLayout({
           themes={["dark", "light"]}
           disableTransitionOnChange
         >
-          <QueryProvider>
-            <TooltipProvider>{children}</TooltipProvider>
-          </QueryProvider>
+          <TooltipProvider>{children}</TooltipProvider>
           <Toaster
             position="bottom-right"
             gap={8}
