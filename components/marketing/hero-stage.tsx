@@ -59,17 +59,33 @@ export function HeroStage({
 
   useEffect(() => {
     let timer = 0;
-    const onResize = () => {
+    let previousWidth = window.innerWidth;
+    const scheduleRebuild = () => {
       window.clearTimeout(timer);
       timer = window.setTimeout(
         () => setResizeRevision((value) => value + 1),
         120,
       );
     };
+    const onResize = () => {
+      const width = window.innerWidth;
+      const widthChanged = width !== previousWidth;
+      previousWidth = width;
+      // URL-bar height changes must not tear down an active mobile scroll scene.
+      if (width < 1024 && !widthChanged) return;
+      scheduleRebuild();
+    };
+    const orientation = window.screen.orientation;
+    const onOrientationChange = () => {
+      previousWidth = window.innerWidth;
+      scheduleRebuild();
+    };
     window.addEventListener("resize", onResize);
+    orientation?.addEventListener("change", onOrientationChange);
     return () => {
       window.clearTimeout(timer);
       window.removeEventListener("resize", onResize);
+      orientation?.removeEventListener("change", onOrientationChange);
     };
   }, []);
 

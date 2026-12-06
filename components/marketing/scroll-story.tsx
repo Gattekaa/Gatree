@@ -28,7 +28,7 @@ interface ScrollStoryProps {
 }
 
 const STORY_IMMERSIVE_MEDIA =
-  "(min-width: 1024px) and (min-height: 760px) and (prefers-reduced-motion: no-preference), (min-width: 360px) and (max-width: 1023px) and (min-height: 800px) and (prefers-reduced-motion: no-preference)";
+  "(min-width: 1024px) and (min-height: 760px) and (prefers-reduced-motion: no-preference)";
 
 const screenshots = [
   "/marketing/editor-demo-hd.jpg",
@@ -213,7 +213,7 @@ export function ScrollStory({
       <div
         ref={scrollSpaceRef}
         data-story-scroll-space
-        className="relative [@media(min-width:1024px)_and_(min-height:760px)_and_(prefers-reduced-motion:no-preference),(min-width:360px)_and_(max-width:1023px)_and_(min-height:800px)_and_(prefers-reduced-motion:no-preference)]:pb-[var(--story-scroll-distance)]"
+        className="relative [@media(min-width:1024px)_and_(min-height:760px)_and_(prefers-reduced-motion:no-preference)]:pb-[var(--story-scroll-distance)]"
         style={
           {
             "--story-scroll-distance": `${Math.max(1, content.steps.length - 1) * 85}dvh`,
@@ -224,20 +224,20 @@ export function ScrollStory({
           data-story-stage
           data-story-phase={activeTab}
           ref={stageRef}
-          className="mx-auto flex max-w-[1240px] flex-col [@media(min-width:1024px)_and_(min-height:760px)_and_(prefers-reduced-motion:no-preference),(min-width:360px)_and_(max-width:1023px)_and_(min-height:800px)_and_(prefers-reduced-motion:no-preference)]:h-[calc(100dvh-110px)] [@media(min-width:1024px)_and_(min-height:760px)_and_(prefers-reduced-motion:no-preference),(min-width:360px)_and_(max-width:1023px)_and_(min-height:800px)_and_(prefers-reduced-motion:no-preference)]:max-h-[850px]"
+          className="mx-auto flex max-w-[1240px] flex-col [@media(min-width:1024px)_and_(min-height:760px)_and_(prefers-reduced-motion:no-preference)]:h-[calc(100dvh-110px)] [@media(min-width:1024px)_and_(min-height:760px)_and_(prefers-reduced-motion:no-preference)]:max-h-[850px]"
         >
-          <div className="mb-7 max-w-4xl shrink-0 [@media(min-width:1024px)_and_(min-height:760px)_and_(prefers-reduced-motion:no-preference),(min-width:360px)_and_(max-width:1023px)_and_(min-height:800px)_and_(prefers-reduced-motion:no-preference)]:mb-4">
+          <div className="mb-7 max-w-4xl shrink-0 [@media(min-width:1024px)_and_(min-height:760px)_and_(prefers-reduced-motion:no-preference)]:mb-4">
             <h2
               id={`${sectionId}-heading`}
-              className="text-balance text-[clamp(2.1rem,4.4vw,4.1rem)] font-semibold leading-[1.04] tracking-[-0.045em] [@media(min-width:1024px)_and_(min-height:760px)_and_(prefers-reduced-motion:no-preference),(min-width:360px)_and_(max-width:1023px)_and_(min-height:800px)_and_(prefers-reduced-motion:no-preference)]:text-[28px] [@media(min-width:1024px)_and_(min-height:760px)_and_(prefers-reduced-motion:no-preference),(min-width:360px)_and_(max-width:1023px)_and_(min-height:800px)_and_(prefers-reduced-motion:no-preference)]:lg:text-[clamp(2rem,3vw,3rem)]"
+              className="text-balance text-[clamp(2.1rem,4.4vw,4.1rem)] font-semibold leading-[1.04] tracking-[-0.045em] [@media(min-width:1024px)_and_(min-height:760px)_and_(prefers-reduced-motion:no-preference)]:text-[28px] [@media(min-width:1024px)_and_(min-height:760px)_and_(prefers-reduced-motion:no-preference)]:lg:text-[clamp(2rem,3vw,3rem)]"
             >
               {content.title}
             </h2>
-            <p className="mt-4 max-w-2xl text-pretty text-base leading-relaxed text-marketing-muted sm:text-lg [@media(min-width:1024px)_and_(min-height:760px)_and_(prefers-reduced-motion:no-preference),(min-width:360px)_and_(max-width:1023px)_and_(min-height:800px)_and_(prefers-reduced-motion:no-preference)]:mt-2 [@media(min-width:1024px)_and_(min-height:760px)_and_(prefers-reduced-motion:no-preference),(min-width:360px)_and_(max-width:1023px)_and_(min-height:800px)_and_(prefers-reduced-motion:no-preference)]:text-sm [@media(min-width:1024px)_and_(min-height:760px)_and_(prefers-reduced-motion:no-preference),(min-width:360px)_and_(max-width:1023px)_and_(min-height:800px)_and_(prefers-reduced-motion:no-preference)]:lg:text-base">
+            <p className="mt-4 max-w-2xl text-pretty text-base leading-relaxed text-marketing-muted sm:text-lg [@media(min-width:1024px)_and_(min-height:760px)_and_(prefers-reduced-motion:no-preference)]:mt-2 [@media(min-width:1024px)_and_(min-height:760px)_and_(prefers-reduced-motion:no-preference)]:text-sm [@media(min-width:1024px)_and_(min-height:760px)_and_(prefers-reduced-motion:no-preference)]:lg:text-base">
               {content.description}
             </p>
           </div>
-          <div className="relative mb-7 shrink-0 border-b border-marketing-border [@media(min-width:1024px)_and_(min-height:760px)_and_(prefers-reduced-motion:no-preference),(min-width:360px)_and_(max-width:1023px)_and_(min-height:800px)_and_(prefers-reduced-motion:no-preference)]:mb-4">
+          <div className="relative mb-7 shrink-0 border-b border-marketing-border [@media(min-width:1024px)_and_(min-height:760px)_and_(prefers-reduced-motion:no-preference)]:mb-4">
             <div
               role="tablist"
               aria-labelledby={`${sectionId}-heading`}
@@ -266,10 +266,10 @@ export function ScrollStory({
             <div
               aria-hidden="true"
               data-story-progress
-              className="pointer-events-none absolute inset-x-0 bottom-0 hidden h-0.5 origin-left bg-marketing-accent [@media(min-width:1024px)_and_(min-height:760px)_and_(prefers-reduced-motion:no-preference),(min-width:360px)_and_(max-width:1023px)_and_(min-height:800px)_and_(prefers-reduced-motion:no-preference)]:block"
+              className="pointer-events-none absolute inset-x-0 bottom-0 hidden h-0.5 origin-left bg-marketing-accent [@media(min-width:1024px)_and_(min-height:760px)_and_(prefers-reduced-motion:no-preference)]:block"
             />
           </div>
-          <div className="grid min-h-0 [@media(min-width:1024px)_and_(min-height:760px)_and_(prefers-reduced-motion:no-preference),(min-width:360px)_and_(max-width:1023px)_and_(min-height:800px)_and_(prefers-reduced-motion:no-preference)]:flex-1">
+          <div className="grid min-h-0 [@media(min-width:1024px)_and_(min-height:760px)_and_(prefers-reduced-motion:no-preference)]:flex-1">
             {content.steps.map((step, index) => (
               <div
                 key={step.title}
@@ -280,16 +280,16 @@ export function ScrollStory({
                 aria-hidden={activeTab !== index}
                 inert={activeTab !== index}
                 tabIndex={activeTab === index ? 0 : -1}
-                className={`col-start-1 row-start-1 min-w-0 [@media(min-width:1024px)_and_(min-height:760px)_and_(prefers-reduced-motion:no-preference),(min-width:360px)_and_(max-width:1023px)_and_(min-height:800px)_and_(prefers-reduced-motion:no-preference)]:flex [@media(min-width:1024px)_and_(min-height:760px)_and_(prefers-reduced-motion:no-preference),(min-width:360px)_and_(max-width:1023px)_and_(min-height:800px)_and_(prefers-reduced-motion:no-preference)]:flex-col [@media(min-width:1024px)_and_(min-height:760px)_and_(prefers-reduced-motion:no-preference),(min-width:360px)_and_(max-width:1023px)_and_(min-height:800px)_and_(prefers-reduced-motion:no-preference)]:min-h-0 [@media(min-width:1024px)_and_(min-height:760px)_and_(prefers-reduced-motion:no-preference),(min-width:360px)_and_(max-width:1023px)_and_(min-height:800px)_and_(prefers-reduced-motion:no-preference)]:justify-center [@media(min-width:1024px)_and_(min-height:760px)_and_(prefers-reduced-motion:no-preference),(min-width:360px)_and_(max-width:1023px)_and_(min-height:800px)_and_(prefers-reduced-motion:no-preference)]:gap-3 [@media(min-width:1024px)_and_(min-height:760px)_and_(prefers-reduced-motion:no-preference),(min-width:360px)_and_(max-width:1023px)_and_(min-height:800px)_and_(prefers-reduced-motion:no-preference)]:lg:grid [@media(min-width:1024px)_and_(min-height:760px)_and_(prefers-reduced-motion:no-preference),(min-width:360px)_and_(max-width:1023px)_and_(min-height:800px)_and_(prefers-reduced-motion:no-preference)]:lg:grid-cols-[minmax(0,.3fr)_minmax(0,.7fr)] [@media(min-width:1024px)_and_(min-height:760px)_and_(prefers-reduced-motion:no-preference),(min-width:360px)_and_(max-width:1023px)_and_(min-height:800px)_and_(prefers-reduced-motion:no-preference)]:lg:items-center [@media(min-width:1024px)_and_(min-height:760px)_and_(prefers-reduced-motion:no-preference),(min-width:360px)_and_(max-width:1023px)_and_(min-height:800px)_and_(prefers-reduced-motion:no-preference)]:lg:gap-7 ${activeTab === index ? "opacity-100" : "hidden pointer-events-none opacity-0"}`}
+                className={`col-start-1 row-start-1 min-w-0 [@media(min-width:1024px)_and_(min-height:760px)_and_(prefers-reduced-motion:no-preference)]:flex [@media(min-width:1024px)_and_(min-height:760px)_and_(prefers-reduced-motion:no-preference)]:flex-col [@media(min-width:1024px)_and_(min-height:760px)_and_(prefers-reduced-motion:no-preference)]:min-h-0 [@media(min-width:1024px)_and_(min-height:760px)_and_(prefers-reduced-motion:no-preference)]:justify-center [@media(min-width:1024px)_and_(min-height:760px)_and_(prefers-reduced-motion:no-preference)]:gap-3 [@media(min-width:1024px)_and_(min-height:760px)_and_(prefers-reduced-motion:no-preference)]:lg:grid [@media(min-width:1024px)_and_(min-height:760px)_and_(prefers-reduced-motion:no-preference)]:lg:grid-cols-[minmax(0,.3fr)_minmax(0,.7fr)] [@media(min-width:1024px)_and_(min-height:760px)_and_(prefers-reduced-motion:no-preference)]:lg:items-center [@media(min-width:1024px)_and_(min-height:760px)_and_(prefers-reduced-motion:no-preference)]:lg:gap-7 ${activeTab === index ? "opacity-100" : "hidden pointer-events-none opacity-0"}`}
               >
-                <div className="mb-6 [@media(min-width:1024px)_and_(min-height:760px)_and_(prefers-reduced-motion:no-preference),(min-width:360px)_and_(max-width:1023px)_and_(min-height:800px)_and_(prefers-reduced-motion:no-preference)]:mb-0">
-                  <h3 className="text-balance text-[clamp(1.5rem,2.5vw,2rem)] font-semibold leading-tight tracking-[-0.035em] [@media(min-width:1024px)_and_(min-height:760px)_and_(prefers-reduced-motion:no-preference),(min-width:360px)_and_(max-width:1023px)_and_(min-height:800px)_and_(prefers-reduced-motion:no-preference)]:text-[22px] [@media(min-width:1024px)_and_(min-height:760px)_and_(prefers-reduced-motion:no-preference),(min-width:360px)_and_(max-width:1023px)_and_(min-height:800px)_and_(prefers-reduced-motion:no-preference)]:lg:text-[clamp(1.5rem,2.5vw,2rem)]">
+                <div className="mb-6 [@media(min-width:1024px)_and_(min-height:760px)_and_(prefers-reduced-motion:no-preference)]:mb-0">
+                  <h3 className="text-balance text-[clamp(1.5rem,2.5vw,2rem)] font-semibold leading-tight tracking-[-0.035em] [@media(min-width:1024px)_and_(min-height:760px)_and_(prefers-reduced-motion:no-preference)]:text-[22px] [@media(min-width:1024px)_and_(min-height:760px)_and_(prefers-reduced-motion:no-preference)]:lg:text-[clamp(1.5rem,2.5vw,2rem)]">
                     {step.title}
                   </h3>
-                  <p className="mt-3 max-w-xl text-pretty text-[15px] leading-relaxed text-marketing-muted sm:text-base [@media(min-width:1024px)_and_(min-height:760px)_and_(prefers-reduced-motion:no-preference),(min-width:360px)_and_(max-width:1023px)_and_(min-height:800px)_and_(prefers-reduced-motion:no-preference)]:mt-2 [@media(min-width:1024px)_and_(min-height:760px)_and_(prefers-reduced-motion:no-preference),(min-width:360px)_and_(max-width:1023px)_and_(min-height:800px)_and_(prefers-reduced-motion:no-preference)]:text-sm [@media(min-width:1024px)_and_(min-height:760px)_and_(prefers-reduced-motion:no-preference),(min-width:360px)_and_(max-width:1023px)_and_(min-height:800px)_and_(prefers-reduced-motion:no-preference)]:lg:mt-3 [@media(min-width:1024px)_and_(min-height:760px)_and_(prefers-reduced-motion:no-preference),(min-width:360px)_and_(max-width:1023px)_and_(min-height:800px)_and_(prefers-reduced-motion:no-preference)]:lg:text-base">
+                  <p className="mt-3 max-w-xl text-pretty text-[15px] leading-relaxed text-marketing-muted sm:text-base [@media(min-width:1024px)_and_(min-height:760px)_and_(prefers-reduced-motion:no-preference)]:mt-2 [@media(min-width:1024px)_and_(min-height:760px)_and_(prefers-reduced-motion:no-preference)]:text-sm [@media(min-width:1024px)_and_(min-height:760px)_and_(prefers-reduced-motion:no-preference)]:lg:mt-3 [@media(min-width:1024px)_and_(min-height:760px)_and_(prefers-reduced-motion:no-preference)]:lg:text-base">
                     {step.description}
                   </p>
-                  <ul className="mt-5 flex flex-wrap gap-x-4 gap-y-3 text-xs text-marketing-muted [@media(min-width:1024px)_and_(min-height:760px)_and_(prefers-reduced-motion:no-preference),(min-width:360px)_and_(max-width:1023px)_and_(min-height:800px)_and_(prefers-reduced-motion:no-preference)]:hidden [@media(min-width:1024px)_and_(min-height:760px)_and_(prefers-reduced-motion:no-preference),(min-width:360px)_and_(max-width:1023px)_and_(min-height:800px)_and_(prefers-reduced-motion:no-preference)]:lg:flex [@media(min-width:1024px)_and_(min-height:760px)_and_(prefers-reduced-motion:no-preference),(min-width:360px)_and_(max-width:1023px)_and_(min-height:800px)_and_(prefers-reduced-motion:no-preference)]:lg:flex-col">
+                  <ul className="mt-5 flex flex-wrap gap-x-4 gap-y-3 text-xs text-marketing-muted [@media(min-width:1024px)_and_(min-height:760px)_and_(prefers-reduced-motion:no-preference)]:hidden [@media(min-width:1024px)_and_(min-height:760px)_and_(prefers-reduced-motion:no-preference)]:lg:flex [@media(min-width:1024px)_and_(min-height:760px)_and_(prefers-reduced-motion:no-preference)]:lg:flex-col">
                     {step.tags.map((tag) => (
                       <li key={tag} className="flex items-center gap-2">
                         <span
@@ -301,7 +301,7 @@ export function ScrollStory({
                     ))}
                   </ul>
                 </div>
-                <div className="grid min-h-48 min-w-0 place-items-center overflow-hidden rounded-3xl border border-marketing-border bg-[#111210] p-2 sm:p-3 [@media(min-width:1024px)_and_(min-height:760px)_and_(prefers-reduced-motion:no-preference),(min-width:360px)_and_(max-width:1023px)_and_(min-height:800px)_and_(prefers-reduced-motion:no-preference)]:min-h-0 [@media(min-width:1024px)_and_(min-height:760px)_and_(prefers-reduced-motion:no-preference),(min-width:360px)_and_(max-width:1023px)_and_(min-height:800px)_and_(prefers-reduced-motion:no-preference)]:max-h-full [@media(min-width:1024px)_and_(min-height:760px)_and_(prefers-reduced-motion:no-preference),(min-width:360px)_and_(max-width:1023px)_and_(min-height:800px)_and_(prefers-reduced-motion:no-preference)]:w-full">
+                <div className="grid min-h-48 min-w-0 place-items-center overflow-hidden rounded-3xl border border-marketing-border bg-[#111210] p-2 sm:p-3 [@media(min-width:1024px)_and_(min-height:760px)_and_(prefers-reduced-motion:no-preference)]:min-h-0 [@media(min-width:1024px)_and_(min-height:760px)_and_(prefers-reduced-motion:no-preference)]:max-h-full [@media(min-width:1024px)_and_(min-height:760px)_and_(prefers-reduced-motion:no-preference)]:w-full">
                   {index === 1 ? (
                     activeTab === 1 ? (
                       <AnalyticsDemo english={english} compact />
@@ -320,14 +320,14 @@ export function ScrollStory({
                           ? "(min-width: 1024px) 540px, (min-width: 640px) 540px, calc(100vw - 58px)"
                           : "(min-width: 1320px) 823px, (min-width: 1024px) 65vw, (min-width: 640px) calc(100vw - 90px), calc(100vw - 58px)"
                       }
-                      className={`block h-auto max-h-[680px] max-w-full rounded-xl object-contain [@media(min-width:1024px)_and_(min-height:760px)_and_(prefers-reduced-motion:no-preference),(min-width:360px)_and_(max-width:1023px)_and_(min-height:800px)_and_(prefers-reduced-motion:no-preference)]:max-h-[calc(100dvh-560px)] [@media(min-width:1024px)_and_(min-height:760px)_and_(prefers-reduced-motion:no-preference),(min-width:360px)_and_(max-width:1023px)_and_(min-height:800px)_and_(prefers-reduced-motion:no-preference)]:lg:max-h-[min(590px,calc(100dvh-370px))] ${index === 2 ? "w-[540px]" : "w-[976px]"}`}
+                      className={`block h-auto max-h-[680px] max-w-full rounded-xl object-contain [@media(min-width:1024px)_and_(min-height:760px)_and_(prefers-reduced-motion:no-preference)]:max-h-[calc(100dvh-560px)] [@media(min-width:1024px)_and_(min-height:760px)_and_(prefers-reduced-motion:no-preference)]:lg:max-h-[min(590px,calc(100dvh-370px))] ${index === 2 ? "w-[540px]" : "w-[976px]"}`}
                     />
                   )}
                 </div>
               </div>
             ))}
           </div>
-          <div className="mt-7 flex shrink-0 items-center justify-between gap-5 [@media(min-width:1024px)_and_(min-height:760px)_and_(prefers-reduced-motion:no-preference),(min-width:360px)_and_(max-width:1023px)_and_(min-height:800px)_and_(prefers-reduced-motion:no-preference)]:mt-4">
+          <div className="mt-7 flex shrink-0 items-center justify-between gap-5 [@media(min-width:1024px)_and_(min-height:760px)_and_(prefers-reduced-motion:no-preference)]:mt-4">
             <Link
               href={`${localePath}/login`}
               className="group inline-flex min-h-12 items-center gap-3 rounded-full bg-marketing-accent px-6 py-3 text-sm font-semibold text-marketing-accent-ink transition-colors hover:bg-marketing-accent/85 motion-reduce:transition-none"
@@ -338,7 +338,7 @@ export function ScrollStory({
                 className="size-4 transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 motion-reduce:transition-none"
               />
             </Link>
-            <p className="hidden text-[11px] text-marketing-muted [@media(min-width:1024px)_and_(min-height:760px)_and_(prefers-reduced-motion:no-preference),(min-width:360px)_and_(max-width:1023px)_and_(min-height:800px)_and_(prefers-reduced-motion:no-preference)]:block lg:text-sm">
+            <p className="hidden text-[11px] text-marketing-muted [@media(min-width:1024px)_and_(min-height:760px)_and_(prefers-reduced-motion:no-preference)]:block lg:text-sm">
               {english ? "Scroll to explore" : "Role para explorar"}
             </p>
           </div>
