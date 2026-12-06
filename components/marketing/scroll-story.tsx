@@ -27,7 +27,6 @@ const screenshots = [
 ];
 const AnalyticsDemo = dynamic(
   () => import("./analytics-demo").then((module) => module.AnalyticsDemo),
-  { ssr: false },
 );
 
 export function ScrollStory({
@@ -258,7 +257,7 @@ export function ScrollStory({
               </div>
               <div className="grid min-h-48 min-w-0 place-items-center overflow-hidden rounded-3xl border border-marketing-border bg-[#111210] p-2 sm:p-3 group-data-[immersive=true]/story:min-h-0 group-data-[immersive=true]/story:max-h-full group-data-[immersive=true]/story:w-full">
                 {index === 1 ? (
-                  <AnalyticsDemo english={english} compact />
+                  activeTab === 1 ? <AnalyticsDemo english={english} compact /> : null
                 ) : (
                   <Image
                     src={screenshots[index] || "/marketing/editor-demo-hd.jpg"}

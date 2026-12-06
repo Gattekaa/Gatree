@@ -105,7 +105,7 @@ export default async function RootLayout({
               nonce={nonce}
               id="google-analytics"
               src={`https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(googleAnalyticsId)}`}
-              strategy="afterInteractive"
+              strategy="lazyOnload"
             />
           </>
         )}

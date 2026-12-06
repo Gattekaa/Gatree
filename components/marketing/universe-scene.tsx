@@ -79,6 +79,23 @@ export function UniverseScene({
           const phone = element.querySelector<HTMLElement>(
             "[data-universe-phone]",
           );
+          // Read dimensions together before GSAP writes transforms. Re-read only
+          // on refresh so responsive paths stay accurate without layout thrashing.
+          let artWidth = 0;
+          let artHeight = 0;
+          let hubWidth = 108;
+          let hubHeight = 108;
+          const nodeSizes = new Map<HTMLElement, { width: number; height: number }>();
+          const measure = () => {
+            artWidth = art.clientWidth;
+            artHeight = art.clientHeight;
+            hubWidth = hub?.clientWidth || 108;
+            hubHeight = hub?.clientHeight || 108;
+            for (const node of nodes) {
+              nodeSizes.set(node, { width: node.clientWidth, height: node.clientHeight });
+            }
+          };
+          measure();
           const publishProgress = (self: ScrollTrigger) => {
             element.dataset.sceneProgress = self.progress.toFixed(3);
             element.dispatchEvent(
@@ -101,6 +118,7 @@ export function UniverseScene({
               pin: pinned ? stage : false,
               scrub: 0.45,
               invalidateOnRefresh: true,
+              onRefreshInit: measure,
               onUpdate: publishProgress,
               onRefresh: publishProgress,
             },
@@ -108,11 +126,11 @@ export function UniverseScene({
           nodes.forEach((node, index) => {
             const [fanX, fanY, tilt] = positions[index];
             const coordinate = (axis: "x" | "y", fraction: number) => {
-              const size = axis === "x" ? art.clientWidth : art.clientHeight;
+              const size = axis === "x" ? artWidth : artHeight;
               const nodeSize =
-                axis === "x" ? node.clientWidth : node.clientHeight;
+                axis === "x" ? nodeSizes.get(node)!.width : nodeSizes.get(node)!.height;
               const limit = Math.max(0, size / 2 - nodeSize * 0.5 - 8);
-              if (axis === "x" && art.clientWidth < 640)
+              if (axis === "x" && artWidth < 640)
                 fraction = Math.sign(fraction) * 0.35;
               return gsap.utils.clamp(-limit, limit, size * fraction);
             };
@@ -130,8 +148,8 @@ export function UniverseScene({
               {
                 x: () =>
                   (index < 4 ? -1 : 1) *
-                  ((hub?.clientWidth || 108) / 2 + node.clientWidth / 2 + 4),
-                y: () => ((index % 4) - 1.5) * (hub?.clientHeight || 108) * 0.2,
+                  (hubWidth / 2 + nodeSizes.get(node)!.width / 2 + 4),
+                y: () => ((index % 4) - 1.5) * hubHeight * 0.2,
                 rotation: 0,
                 opacity: 0,
                 duration: 0.12,

@@ -23,15 +23,17 @@ export function MarketingReveal({
         if (entry.isIntersecting) {
           element.dataset.reveal = "visible";
           observer.disconnect();
+        } else if (
+          entry.boundingClientRect.top >=
+          (entry.rootBounds?.bottom ?? window.innerHeight)
+        ) {
+          element.dataset.reveal = "pending";
         }
       },
       { threshold: 0.08 },
     );
 
-    // Don't hide content already in the viewport, including the hero.
-    if (element.getBoundingClientRect().top >= window.innerHeight) {
-      element.dataset.reveal = "pending";
-    }
+    // The observer supplies layout bounds; content already in view stays visible.
     observer.observe(element);
 
     const show = () => {

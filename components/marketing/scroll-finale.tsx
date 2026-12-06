@@ -1,6 +1,7 @@
 "use client";
 
 import type { Dictionary } from "@/lib/i18n/dictionaries";
+import { useNearViewport } from "@/hooks/use-near-viewport";
 import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
@@ -20,9 +21,11 @@ export function ScrollFinale({
   localePath: string;
 }) {
   const root = useRef<HTMLElement>(null);
+  const nearViewport = useNearViewport(root);
 
   useGSAP(
     () => {
+      if (!nearViewport) return;
       const media = gsap.matchMedia(root.current ?? undefined);
       media.add("(prefers-reduced-motion: no-preference)", () => {
         const reveal = gsap.timeline({
@@ -57,7 +60,7 @@ export function ScrollFinale({
       });
       return () => media.revert();
     },
-    { scope: root },
+    { scope: root, dependencies: [nearViewport], revertOnUpdate: true },
   );
 
   return (

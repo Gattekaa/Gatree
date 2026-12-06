@@ -68,23 +68,17 @@ export function HeroStage({
             intro
               .from("[data-hero-line]", {
                 y: 46,
-                opacity: 0,
                 duration: 0.9,
                 stagger: 0.13,
               })
               .from(
                 "[data-hero-copy]",
-                { y: 20, opacity: 0, duration: 0.7, stagger: 0.1 },
+                { y: 20, duration: 0.7, stagger: 0.1 },
                 "-=0.5",
               )
               .from(
-                "[data-hero-portrait]",
-                { y: 35, opacity: 0, duration: 1.1 },
-                0.15,
-              )
-              .from(
                 "[data-hero-profile]",
-                { y: 65, rotation: -12, opacity: 0, duration: 1.1 },
+                { y: 65, rotation: -12, duration: 1.1 },
                 0.4,
               );
           }
@@ -109,7 +103,8 @@ export function HeroStage({
                 start: "top 88px",
                 end: () => `+=${window.innerHeight * 1.15}`,
                 pin: stage,
-                pinSpacing: true,
+                // The outer wrapper reserves this scroll distance in SSR CSS.
+                pinSpacing: false,
                 scrub: 0.5,
                 invalidateOnRefresh: true,
                 onUpdate: (self) => {
@@ -268,7 +263,8 @@ export function HeroStage({
               defaults: { ease: "none" },
               scrollTrigger: {
                 trigger: art,
-                start: "top 80%",
+                // An above-fold portrait must keep its SSR pose until actual scroll.
+                start: "clamp(top 80%)",
                 end: "bottom 10%",
                 scrub: 0.6,
                 invalidateOnRefresh: true,
@@ -332,12 +328,15 @@ export function HeroStage({
       ref={root}
       className="group/hero relative isolate overflow-x-clip px-5 pt-10 pb-16 sm:px-8 lg:min-h-[min(738px,calc(100dvh-68px))] lg:px-10 lg:pt-16 lg:pb-6 [@media(max-height:740px)]:lg:pt-10"
     >
-      <div className="relative mx-auto max-w-[1280px]">
+      <div
+        data-hero-scroll-space
+        className="relative mx-auto max-w-[1280px] [@media(min-width:1024px)_and_(min-height:760px)_and_(prefers-reduced-motion:no-preference)]:pb-[115dvh]"
+      >
         <div
           ref={stageRef}
           data-hero-stage
           data-hero-scene-progress="0"
-          className="bg-marketing-bg relative w-full group-data-[pinned=true]/hero:h-[min(650px,calc(100dvh-156px))]"
+          className="bg-marketing-bg relative w-full [@media(min-width:1024px)_and_(min-height:760px)_and_(prefers-reduced-motion:no-preference)]:h-[min(650px,calc(100dvh-156px))]"
         >
           <div className="relative z-10 lg:max-w-[70%]">
             <h1 className="max-w-5xl text-[clamp(3.3rem,8.7vw,8rem)] leading-[0.98] font-semibold tracking-[-0.065em] [@media(max-height:740px)]:lg:text-[clamp(3.3rem,7.5vw,6.25rem)]">
@@ -414,7 +413,7 @@ export function HeroStage({
           <div
             ref={artRef}
             data-hero-art
-            className="relative mx-auto mt-12 h-[460px] w-full max-w-[560px] sm:h-[570px] lg:absolute lg:-top-7 lg:-right-3 lg:mt-0 lg:h-[min(620px,calc(100dvh-160px))] lg:w-[46%] group-data-[pinned=true]/hero:lg:h-[min(780px,calc(100dvh-160px))]"
+            className="relative mx-auto mt-12 h-[460px] w-full max-w-[560px] sm:h-[570px] lg:absolute lg:-top-7 lg:-right-3 lg:mt-0 lg:h-[min(620px,calc(100dvh-160px))] lg:w-[46%] [@media(min-width:1024px)_and_(min-height:760px)_and_(prefers-reduced-motion:no-preference)]:h-[min(780px,calc(100dvh-160px))]"
           >
             <div
               data-hero-glow
@@ -445,15 +444,16 @@ export function HeroStage({
                   src="/marketing/creator-cutout.png"
                   alt={content.portraitAlt}
                   fill
-                  priority
-                  sizes="(min-width: 1280px) 510px, (min-width: 1024px) 46vw, (min-width: 640px) 480px, 85vw"
+                  loading="eager"
+                  fetchPriority="high"
+                  sizes="(min-width: 1024px) min(493px, calc(40.48vw - 32.4px), calc(66.667dvh - 106.667px)), (min-width: 640px) 380px, min(307px, calc(88vw - 35.2px))"
                   className="object-contain object-bottom"
                 />
               </div>
             </div>
             <div
               data-hero-profile-depth
-              className="absolute bottom-4 left-0 w-[190px] sm:bottom-8 sm:w-[220px] lg:-left-7"
+              className="absolute bottom-4 left-0 w-[190px] sm:bottom-8 sm:w-[220px] lg:-left-7 [@media(min-width:1024px)_and_(min-height:760px)_and_(prefers-reduced-motion:no-preference)]:bottom-[clamp(32px,calc(100dvh-748px),192px)]"
             >
               <figure
                 data-hero-profile

@@ -104,7 +104,7 @@ export default async function MarketingLayout({
       <footer className="overflow-hidden px-5 pb-8 pt-12 sm:px-8 lg:px-10">
         <div className="mx-auto max-w-[1280px]">
           <p
-            className="select-none text-center text-[clamp(6rem,21vw,21rem)] font-semibold leading-none tracking-[-.07em] text-marketing-ink/15"
+            className="select-none text-center text-[clamp(6rem,21vw,21rem)] font-semibold leading-none tracking-[-.07em] text-marketing-ink/50"
             aria-hidden="true"
           >
             Gatree

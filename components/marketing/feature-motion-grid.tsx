@@ -1,6 +1,7 @@
 "use client";
 
 import type { Dictionary } from "@/lib/i18n/dictionaries";
+import { useNearViewport } from "@/hooks/use-near-viewport";
 import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
@@ -25,13 +26,13 @@ const contentIcons = [Music2, Play, MapPin, Mail];
 function FeatureCopy({ item }: { item: BentoContent["items"][number] }) {
   return (
     <div>
-      <p className="mb-4 text-sm font-medium text-marketing-accent-text">
+      <p className="text-marketing-accent-text mb-4 text-sm font-medium">
         {item.detail}
       </p>
-      <h3 className="max-w-md text-[30px] font-medium leading-[1.1] tracking-[-.04em]">
+      <h3 className="max-w-md text-[30px] leading-[1.1] font-medium tracking-[-.04em]">
         {item.title}
       </h3>
-      <p className="mt-4 max-w-md text-[15px] leading-relaxed text-marketing-muted">
+      <p className="text-marketing-muted mt-4 max-w-md text-[15px] leading-relaxed">
         {item.description}
       </p>
     </div>
@@ -40,6 +41,7 @@ function FeatureCopy({ item }: { item: BentoContent["items"][number] }) {
 
 export function FeatureMotionGrid({ content }: { content: BentoContent }) {
   const root = useRef<HTMLElement>(null);
+  const nearViewport = useNearViewport(root);
   const photoCard = useRef<HTMLDivElement>(null);
   const photo = useRef<HTMLImageElement>(null);
   const contentCard = useRef<HTMLDivElement>(null);
@@ -52,6 +54,7 @@ export function FeatureMotionGrid({ content }: { content: BentoContent }) {
 
   useGSAP(
     () => {
+      if (!nearViewport) return;
       const media = gsap.matchMedia(root.current ?? undefined);
       media.add(
         {
@@ -303,17 +306,17 @@ export function FeatureMotionGrid({ content }: { content: BentoContent }) {
       );
       return () => media.revert();
     },
-    { scope: root },
+    { scope: root, dependencies: [nearViewport], revertOnUpdate: true },
   );
 
   return (
     <section ref={root} id="features" className="scroll-mt-28 pb-28 md:pb-40">
       <div className="mx-auto max-w-[1280px] px-5 sm:px-8 lg:px-10">
         <div data-feature-heading>
-          <h2 className="max-w-5xl text-balance text-[clamp(2.3rem,5.4vw,5.1rem)] font-semibold leading-[1.04] tracking-[-.055em]">
+          <h2 className="max-w-5xl text-[clamp(2.3rem,5.4vw,5.1rem)] leading-[1.04] font-semibold tracking-[-.055em] text-balance">
             {content.title}
           </h2>
-          <p className="mt-6 max-w-xl text-lg leading-relaxed text-marketing-muted">
+          <p className="text-marketing-muted mt-6 max-w-xl text-lg leading-relaxed">
             {content.description}
           </p>
         </div>
@@ -321,7 +324,7 @@ export function FeatureMotionGrid({ content }: { content: BentoContent }) {
           <div
             ref={photoCard}
             data-feature-card
-            className="relative min-h-[420px] overflow-hidden rounded-[24px] border border-marketing-border bg-marketing-surface"
+            className="border-marketing-border bg-marketing-surface relative min-h-[420px] overflow-hidden rounded-[24px] border"
           >
             <div className="relative h-[220px] overflow-hidden md:h-[250px]">
               <div data-feature-art className="absolute inset-0">
@@ -340,7 +343,7 @@ export function FeatureMotionGrid({ content }: { content: BentoContent }) {
                 </div>
               </div>
               <div
-                className="absolute inset-0 bg-linear-to-t from-marketing-surface via-transparent to-transparent"
+                className="from-marketing-surface absolute inset-0 bg-linear-to-t via-transparent to-transparent"
                 aria-hidden="true"
               />
             </div>
@@ -351,7 +354,7 @@ export function FeatureMotionGrid({ content }: { content: BentoContent }) {
           <div
             ref={contentCard}
             data-feature-card
-            className="flex min-h-[420px] flex-col justify-between overflow-hidden rounded-[24px] border border-marketing-border bg-marketing-soft p-7 sm:p-9"
+            className="border-marketing-border bg-marketing-soft flex min-h-[420px] flex-col justify-between overflow-hidden rounded-[24px] border p-7 sm:p-9"
           >
             <div
               className="relative mb-6 h-[210px] overflow-hidden"
@@ -363,7 +366,7 @@ export function FeatureMotionGrid({ content }: { content: BentoContent }) {
                     <div
                       data-content-icon
                       key={index}
-                      className="grid size-12 shrink-0 place-items-center rounded-2xl border border-marketing-border bg-marketing-bg text-marketing-accent-text sm:size-16"
+                      className="border-marketing-border bg-marketing-bg text-marketing-accent-text grid size-12 shrink-0 place-items-center rounded-2xl border sm:size-16"
                     >
                       <Icon className="size-6 sm:size-7" strokeWidth={1.5} />
                     </div>
@@ -371,14 +374,14 @@ export function FeatureMotionGrid({ content }: { content: BentoContent }) {
                 </div>
                 <div
                   data-content-phone
-                  className="absolute bottom-0 left-1/2 flex h-[122px] w-[184px] -translate-x-1/2 flex-col items-center justify-center gap-2.5 rounded-[22px] border border-marketing-border bg-marketing-bg px-6"
+                  className="border-marketing-border bg-marketing-bg absolute bottom-0 left-1/2 flex h-[122px] w-[184px] -translate-x-1/2 flex-col items-center justify-center gap-2.5 rounded-[22px] border px-6"
                 >
-                  <span className="absolute top-2 left-1/2 h-1 w-8 -translate-x-1/2 rounded-full bg-marketing-border" />
+                  <span className="bg-marketing-border absolute top-2 left-1/2 h-1 w-8 -translate-x-1/2 rounded-full" />
                   {[0, 1, 2].map((strip) => (
                     <span
                       data-content-strip
                       key={strip}
-                      className="h-4 w-full rounded-[5px] bg-marketing-accent/80"
+                      className="bg-marketing-accent/80 h-4 w-full rounded-[5px]"
                     />
                   ))}
                 </div>
@@ -389,7 +392,7 @@ export function FeatureMotionGrid({ content }: { content: BentoContent }) {
           <div
             ref={qrCard}
             data-feature-card
-            className="flex flex-col gap-8 overflow-hidden rounded-[24px] border border-marketing-border bg-marketing-soft p-7 sm:p-9 lg:flex-row lg:items-center lg:gap-9"
+            className="border-marketing-border bg-marketing-soft flex flex-col gap-8 overflow-hidden rounded-[24px] border p-7 sm:p-9 lg:flex-row lg:items-center lg:gap-9"
           >
             <div className="shrink-0 self-start overflow-hidden rounded-[18px]">
               <div
@@ -429,54 +432,54 @@ export function FeatureMotionGrid({ content }: { content: BentoContent }) {
           <div
             ref={trackingCard}
             data-feature-card
-            className="flex flex-col justify-between gap-10 overflow-hidden rounded-[24px] border border-marketing-border bg-marketing-surface p-7 sm:p-9"
+            className="border-marketing-border bg-marketing-surface flex flex-col justify-between gap-10 overflow-hidden rounded-[24px] border p-7 sm:p-9"
           >
             <div className="overflow-hidden">
               <div
                 data-feature-art
                 ref={trackingStage}
-                className="relative flex h-[96px] items-center gap-4 text-marketing-accent-text"
+                className="text-marketing-accent-text relative flex h-[96px] items-center gap-4"
                 aria-hidden="true"
               >
                 <div
                   data-tracking-node
-                  className="grid size-14 shrink-0 place-items-center rounded-full border border-marketing-border bg-marketing-bg"
+                  className="border-marketing-border bg-marketing-bg grid size-14 shrink-0 place-items-center rounded-full border"
                 >
                   <Globe2 size={32} strokeWidth={1.2} />
                 </div>
                 <span
                   data-tracking-line
-                  className="relative h-px min-w-0 flex-1 bg-marketing-accent-text/60"
+                  className="bg-marketing-accent-text/60 relative h-px min-w-0 flex-1"
                 >
                   <span
                     data-tracking-pulse
-                    className="absolute top-1/2 left-0 size-2 -translate-y-1/2 rounded-full bg-marketing-accent opacity-0 shadow-[0_0_9px_#f0cf5680]"
+                    className="bg-marketing-accent absolute top-1/2 left-0 size-2 -translate-y-1/2 rounded-full opacity-0 shadow-[0_0_9px_#f0cf5680]"
                   />
                 </span>
                 <div
                   data-tracking-node
-                  className="grid size-12 shrink-0 place-items-center rounded-full border border-marketing-border bg-marketing-bg"
+                  className="border-marketing-border bg-marketing-bg grid size-12 shrink-0 place-items-center rounded-full border"
                 >
                   <Link2 size={26} strokeWidth={1.2} />
                 </div>
                 <span
                   data-tracking-line
-                  className="relative h-px min-w-0 flex-1 bg-marketing-accent-text/60"
+                  className="bg-marketing-accent-text/60 relative h-px min-w-0 flex-1"
                 >
                   <span
                     data-tracking-pulse
-                    className="absolute top-1/2 left-0 size-2 -translate-y-1/2 rounded-full bg-marketing-accent opacity-0 shadow-[0_0_9px_#f0cf5680]"
+                    className="bg-marketing-accent absolute top-1/2 left-0 size-2 -translate-y-1/2 rounded-full opacity-0 shadow-[0_0_9px_#f0cf5680]"
                   />
                 </span>
                 <div
                   data-tracking-node
-                  className="grid size-12 shrink-0 place-items-center rounded-full border border-marketing-border bg-marketing-bg"
+                  className="border-marketing-border bg-marketing-bg grid size-12 shrink-0 place-items-center rounded-full border"
                 >
                   <MousePointerClick size={25} strokeWidth={1.2} />
                 </div>
                 <MousePointer2
                   ref={cursor}
-                  className="pointer-events-none absolute top-0 left-0 size-5 fill-marketing-accent text-marketing-accent-ink opacity-0"
+                  className="fill-marketing-accent text-marketing-accent-ink pointer-events-none absolute top-0 left-0 size-5 opacity-0"
                   strokeWidth={1.5}
                 />
               </div>
