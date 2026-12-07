@@ -2,7 +2,12 @@
 
 import { PreviewContent } from "@/components/editor/preview/preview-content";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
-import { getScrollScrub } from "@/lib/marketing-scroll";
+import {
+  createScrollAnimator,
+  getScrollScrub,
+  NATIVE_SCROLL_QUERY,
+  supportsNativeScrollMotion,
+} from "@/lib/marketing-scroll";
 import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
@@ -101,9 +106,74 @@ export function HeroStage({
         {
           motion: "(prefers-reduced-motion: no-preference)",
           immersive: "(min-width: 1024px) and (min-height: 760px)",
+          native: NATIVE_SCROLL_QUERY,
         },
         (context) => {
           if (!context.conditions?.motion) return;
+          if (context.conditions.native && supportsNativeScrollMotion()) {
+            element.dataset.nativeMotion = "true";
+            const animator = createScrollAnimator(element);
+            const range = { rangeStart: "exit 0%", rangeEnd: "exit 100%" };
+            const animate = (
+              selector: string,
+              transform: string,
+              opacity = 1,
+            ) => {
+              animator.animate(
+                element.querySelector(selector),
+                [
+                  { transform: "translate3d(0, 0, 0) scale(1)", opacity: 1 },
+                  { transform, opacity },
+                ],
+                range,
+              );
+            };
+            animate(
+              "[data-hero-line-depth='first']",
+              "translate3d(-16px, -42px, 0)",
+              0.7,
+            );
+            animate(
+              "[data-hero-line-depth='second']",
+              "translate3d(20px, -22px, 0)",
+              0.8,
+            );
+            animate("[data-hero-copy-depth]", "translate3d(0, -12px, 0)", 0.85);
+            animate("[data-hero-arch]", "translate3d(0, -16px, 0) scale(1.14)");
+            animate(
+              "[data-hero-portrait-depth]",
+              "translate3d(14px, -36px, 0) scale(1.03)",
+            );
+            animate(
+              "[data-hero-profile-depth]",
+              "translate3d(38px, -48px, 0) rotate(6deg) scale(1.04)",
+            );
+            animator.animate(
+              element.querySelector("[data-hero-field]"),
+              [{ opacity: 0 }, { opacity: 0.35 }],
+              range,
+            );
+            animator.animate(
+              element.querySelector("[data-hero-glow]"),
+              [
+                { transform: "translate3d(0, 0, 0) scale(1)", opacity: 1 },
+                {
+                  transform: "translate3d(-45px, 28px, 0) scale(1.2)",
+                  opacity: 0.65,
+                },
+              ],
+              range,
+            );
+            // One mount only; the compositor owns all subsequent scroll sampling.
+            const mountField = window.requestAnimationFrame(() =>
+              setShowField(true),
+            );
+            return () => {
+              window.cancelAnimationFrame(mountField);
+              animator.revert();
+              delete element.dataset.nativeMotion;
+            };
+          }
           const publishProgress = (progress: number) => {
             stage.dataset.heroSceneProgress = progress.toFixed(3);
             element.dataset.sceneProgress = progress.toFixed(3);

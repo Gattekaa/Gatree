@@ -1,6 +1,11 @@
 "use client";
 
 import { useEffect, useRef, type ReactNode } from "react";
+import {
+  createScrollAnimator,
+  NATIVE_SCROLL_QUERY,
+  supportsNativeScrollMotion,
+} from "@/lib/marketing-scroll";
 
 // Progressive enhancement: content stays visible with JavaScript disabled.
 export function MarketingReveal({
@@ -17,6 +22,27 @@ export function MarketingReveal({
     const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
     if (!element || preference.matches || !("IntersectionObserver" in window))
       return;
+
+    if (supportsNativeScrollMotion()) {
+      const motion = createScrollAnimator(element);
+      motion.animate(
+        element,
+        [
+          { transform: "translateY(18px)", opacity: 0.7 },
+          { transform: "translateY(0)", opacity: 1 },
+        ],
+        { rangeEnd: "entry 80%" },
+      );
+      const mobile = window.matchMedia(NATIVE_SCROLL_QUERY);
+      const cancel = () => motion.revert();
+      preference.addEventListener("change", cancel);
+      mobile.addEventListener("change", cancel);
+      return () => {
+        motion.revert();
+        preference.removeEventListener("change", cancel);
+        mobile.removeEventListener("change", cancel);
+      };
+    }
 
     const observer = new IntersectionObserver(
       ([entry]) => {

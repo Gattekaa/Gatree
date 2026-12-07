@@ -1,6 +1,11 @@
 "use client";
 
-import { getScrollScrub } from "@/lib/marketing-scroll";
+import {
+  createScrollAnimator,
+  getScrollScrub,
+  NATIVE_SCROLL_QUERY,
+  supportsNativeScrollMotion,
+} from "@/lib/marketing-scroll";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
 import { useNearViewport } from "@/hooks/use-near-viewport";
 import { useGSAP } from "@gsap/react";
@@ -26,39 +31,67 @@ export function ScrollFinale({
 
   useGSAP(
     () => {
-      if (!nearViewport) return;
-      const media = gsap.matchMedia(root.current ?? undefined);
-      media.add("(prefers-reduced-motion: no-preference)", () => {
-        const reveal = gsap.timeline({
-          defaults: { ease: "none" },
-          scrollTrigger: {
-            trigger: root.current,
-            start: "top 85%",
-            end: "center 42%",
-            scrub: getScrollScrub(0.5),
-            invalidateOnRefresh: true,
-          },
-        });
-        reveal
-          .fromTo(
-            "[data-finale-surface]",
-            { clipPath: "circle(0.5% at 50% 100%)" },
-            { clipPath: "circle(150% at 50% 70%)", duration: 1 },
-            0,
-          )
-          .fromTo(
-            "[data-finale-line='first']",
-            { yPercent: 110, x: -60 },
-            { yPercent: 0, x: 0, duration: 0.45, ease: "power2.out" },
-            0.05,
-          )
-          .fromTo(
-            "[data-finale-line='second']",
-            { yPercent: 110, x: 60 },
-            { yPercent: 0, x: 0, duration: 0.45, ease: "power2.out" },
-            0.22,
-          );
-      });
+      const element = root.current;
+      if (!nearViewport || !element) return;
+      const media = gsap.matchMedia(element);
+      media.add(
+        {
+          motion: "(prefers-reduced-motion: no-preference)",
+          native: NATIVE_SCROLL_QUERY,
+        },
+        (context) => {
+          if (!context.conditions?.motion) return;
+          if (supportsNativeScrollMotion()) {
+            const animator = createScrollAnimator(element);
+            animator.animate(
+              element.querySelector("[data-finale-line='first']"),
+              [
+                { transform: "translate3d(-40px,110%,0)", opacity: 0 },
+                { transform: "translate3d(0,0,0)", opacity: 1 },
+              ],
+              { rangeStart: "entry 5%", rangeEnd: "entry 65%" },
+            );
+            animator.animate(
+              element.querySelector("[data-finale-line='second']"),
+              [
+                { transform: "translate3d(40px,110%,0)", opacity: 0 },
+                { transform: "translate3d(0,0,0)", opacity: 1 },
+              ],
+              { rangeStart: "entry 20%", rangeEnd: "entry 90%" },
+            );
+            return () => animator.revert();
+          }
+          const reveal = gsap.timeline({
+            defaults: { ease: "none" },
+            scrollTrigger: {
+              trigger: root.current,
+              start: "top 85%",
+              end: "center 42%",
+              scrub: getScrollScrub(0.5),
+              invalidateOnRefresh: true,
+            },
+          });
+          reveal
+            .fromTo(
+              "[data-finale-surface]",
+              { clipPath: "circle(0.5% at 50% 100%)" },
+              { clipPath: "circle(150% at 50% 70%)", duration: 1 },
+              0,
+            )
+            .fromTo(
+              "[data-finale-line='first']",
+              { yPercent: 110, x: -60 },
+              { yPercent: 0, x: 0, duration: 0.45, ease: "power2.out" },
+              0.05,
+            )
+            .fromTo(
+              "[data-finale-line='second']",
+              { yPercent: 110, x: 60 },
+              { yPercent: 0, x: 0, duration: 0.45, ease: "power2.out" },
+              0.22,
+            );
+        },
+      );
       return () => media.revert();
     },
     { scope: root, dependencies: [nearViewport], revertOnUpdate: true },
@@ -72,7 +105,7 @@ export function ScrollFinale({
       <div
         data-finale-surface
         aria-hidden="true"
-        className="bg-marketing-accent pointer-events-none absolute inset-0 -z-20 [clip-path:circle(150%_at_50%_80%)]"
+        className="bg-marketing-accent pointer-events-none absolute inset-0 -z-20"
       />
       {/* A constant gold surface keeps the copy readable throughout the reveal. */}
       <div className="bg-marketing-accent text-marketing-accent-ink relative mx-auto max-w-[1120px] rounded-[48px] px-5 pt-10 pb-8 text-center sm:px-10 sm:pt-14 sm:pb-10 lg:px-16 lg:pt-16 lg:pb-12">

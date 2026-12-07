@@ -1,6 +1,11 @@
 "use client";
 
-import { getScrollScrub } from "@/lib/marketing-scroll";
+import {
+  createScrollAnimator,
+  getScrollScrub,
+  NATIVE_SCROLL_QUERY,
+  supportsNativeScrollMotion,
+} from "@/lib/marketing-scroll";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
 import { useNearViewport } from "@/hooks/use-near-viewport";
 import { useGSAP } from "@gsap/react";
@@ -60,12 +65,193 @@ export function FeatureMotionGrid({ content }: { content: BentoContent }) {
       media.add(
         {
           motion: "(prefers-reduced-motion: no-preference)",
+          native: NATIVE_SCROLL_QUERY,
           small: "(max-width: 767px)",
           large: "(min-width: 768px)",
         },
         (context) => {
           if (!context.conditions?.motion) return;
           const amplitude = context.conditions.small ? 0.5 : 1;
+          if (supportsNativeScrollMotion()) {
+            const element = root.current;
+            if (!element) return;
+            const configure = () => {
+              const nativeAnimations = Array.from(
+                element.querySelectorAll<HTMLElement>("[data-feature-card]"),
+              ).map((card, index) => {
+                // The card's parent is the page scroller; clipped art is never the subject.
+                const animator = createScrollAnimator(card);
+                animator.animate(
+                  card.querySelector("[data-feature-art]"),
+                  [
+                    {
+                      transform: `perspective(900px) translate3d(${(index % 2 === 0 ? -60 : 60) * amplitude}px, ${35 * amplitude}px, 0) rotateY(${(index % 2 === 0 ? -6 : 6) * amplitude}deg)`,
+                    },
+                    {
+                      transform:
+                        "perspective(900px) translate3d(0, 0, 0) rotateY(0deg)",
+                    },
+                  ],
+                  { easing: "ease-out" },
+                );
+                return animator;
+              });
+              const [photography, contents, qr, tracking] = nativeAnimations;
+              photography?.animate(
+                photo.current,
+                [
+                  {
+                    transform: `translate3d(0, ${-8 * amplitude}%, 0) scale(1.18)`,
+                  },
+                  {
+                    transform: `translate3d(0, ${8 * amplitude}%, 0) scale(1.18)`,
+                  },
+                ],
+                { rangeEnd: "exit 100%" },
+              );
+              contentCard.current
+                ?.querySelectorAll<HTMLElement>("[data-content-icon]")
+                .forEach((icon, index) => {
+                  contents?.animate(
+                    icon,
+                    [
+                      {
+                        transform: `translate3d(${[-36, 28, -24, 36][index] * amplitude}px, ${[40, -32, 34, -32][index] * amplitude}px, 0) rotate(${[-20, 18, -18, 20][index] * amplitude}deg)`,
+                      },
+                      { transform: "translate3d(0, 0, 0) rotate(0deg)" },
+                    ],
+                    { easing: "ease-out" },
+                  );
+                });
+              contents?.animate(
+                contentCard.current?.querySelector("[data-content-phone]") ??
+                  null,
+                [
+                  { transform: "translateY(15px)", opacity: 0.35 },
+                  { transform: "translateY(0)", opacity: 1 },
+                ],
+                { rangeStart: "entry 20%" },
+              );
+              contentCard.current
+                ?.querySelectorAll<HTMLElement>("[data-content-strip]")
+                .forEach((strip, index) => {
+                  contents?.animate(
+                    strip,
+                    [
+                      { transform: "scaleX(.15)", opacity: 0.3 },
+                      { transform: "scaleX(1)", opacity: 1 },
+                    ],
+                    { rangeStart: `entry ${45 + index * 8}%` },
+                  );
+                });
+              const scanDistance = Math.max(
+                (qrStage.current?.clientHeight ?? 0) - 34,
+                0,
+              );
+              qr?.animate(
+                scanner.current,
+                [
+                  { transform: "translateY(0)", opacity: 0.85 },
+                  {
+                    transform: `translateY(${scanDistance}px)`,
+                    opacity: 0.85,
+                    offset: 0.5,
+                  },
+                  { transform: "translateY(0)", opacity: 0.85 },
+                ],
+                { rangeEnd: "exit 100%" },
+              );
+              qrCard.current
+                ?.querySelectorAll<HTMLElement>("[data-qr-corner]")
+                .forEach((corner, index) => {
+                  qr?.animate(
+                    corner,
+                    [
+                      { transform: "scale(.4)", opacity: 0.2 },
+                      { transform: "scale(1)", opacity: 1 },
+                    ],
+                    {
+                      rangeStart: `entry ${index * 5}%`,
+                      rangeEnd: "entry 45%",
+                    },
+                  );
+                });
+              const nodes = Array.from(
+                trackingCard.current?.querySelectorAll<HTMLElement>(
+                  "[data-tracking-node]",
+                ) ?? [],
+              );
+              const cursorTransform = (index: number) => {
+                const node = nodes[index];
+                return `translate3d(${node ? node.offsetLeft + node.offsetWidth / 2 : 0}px, ${node ? node.offsetTop + node.offsetHeight / 2 : 0}px, 0)`;
+              };
+              if (nodes.length === 3) {
+                tracking?.animate(cursor.current, [
+                  { transform: cursorTransform(0), opacity: 1 },
+                  { transform: cursorTransform(1), opacity: 1, offset: 0.45 },
+                  { transform: cursorTransform(2), opacity: 1, offset: 0.9 },
+                  { transform: cursorTransform(2), opacity: 0 },
+                ]);
+                nodes.slice(1).forEach((node, index) => {
+                  tracking?.animate(
+                    node,
+                    [
+                      { transform: "scale(.9)", opacity: 0.4 },
+                      { transform: "scale(1.12)", opacity: 1, offset: 0.7 },
+                      { transform: "scale(1)", opacity: 1 },
+                    ],
+                    {
+                      rangeStart: `entry ${index ? 65 : 25}%`,
+                      rangeEnd: `entry ${index ? 100 : 65}%`,
+                    },
+                  );
+                });
+              }
+              trackingCard.current
+                ?.querySelectorAll<HTMLElement>("[data-tracking-line]")
+                .forEach((line, index) => {
+                  const rangeStart = `entry ${index ? 45 : 0}%`;
+                  const rangeEnd = `entry ${index ? 100 : 55}%`;
+                  tracking?.animate(
+                    line,
+                    [{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }],
+                    { rangeStart, rangeEnd },
+                  );
+                  const end = `translateX(${Math.max(line.clientWidth - 4, 0)}px)`;
+                  tracking?.animate(
+                    line.querySelector("[data-tracking-pulse]"),
+                    [
+                      { transform: "translateX(0)", opacity: 0 },
+                      { transform: "translateX(0)", opacity: 1, offset: 0.1 },
+                      { transform: end, opacity: 1, offset: 0.85 },
+                      { transform: end, opacity: 0 },
+                    ],
+                    { rangeStart, rangeEnd },
+                  );
+                });
+              return () =>
+                nativeAnimations.forEach((animator) => animator.revert());
+            };
+            let cancel = configure();
+            let previousWidth = window.innerWidth;
+            let timer = 0;
+            const onResize = () => {
+              const width = window.innerWidth;
+              if (width === previousWidth) return;
+              previousWidth = width;
+              window.clearTimeout(timer);
+              timer = window.setTimeout(() => {
+                cancel();
+                cancel = configure();
+              }, 120);
+            };
+            window.addEventListener("resize", onResize);
+            return () => {
+              window.removeEventListener("resize", onResize);
+              window.clearTimeout(timer);
+              cancel();
+            };
+          }
           const artLayers = gsap.utils.toArray<HTMLElement>(
             "[data-feature-art]",
             root.current,
@@ -382,7 +568,7 @@ export function FeatureMotionGrid({ content }: { content: BentoContent }) {
                     <span
                       data-content-strip
                       key={strip}
-                      className="bg-marketing-accent/80 h-4 w-full rounded-[5px]"
+                      className="bg-marketing-accent/80 h-4 w-full origin-left rounded-[5px]"
                     />
                   ))}
                 </div>
@@ -450,7 +636,7 @@ export function FeatureMotionGrid({ content }: { content: BentoContent }) {
                 </div>
                 <span
                   data-tracking-line
-                  className="bg-marketing-accent-text/60 relative h-px min-w-0 flex-1"
+                  className="bg-marketing-accent-text/60 relative h-px min-w-0 flex-1 origin-left"
                 >
                   <span
                     data-tracking-pulse
@@ -465,7 +651,7 @@ export function FeatureMotionGrid({ content }: { content: BentoContent }) {
                 </div>
                 <span
                   data-tracking-line
-                  className="bg-marketing-accent-text/60 relative h-px min-w-0 flex-1"
+                  className="bg-marketing-accent-text/60 relative h-px min-w-0 flex-1 origin-left"
                 >
                   <span
                     data-tracking-pulse

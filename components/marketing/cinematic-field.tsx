@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef } from "react";
+import { supportsNativeScrollMotion } from "@/lib/marketing-scroll";
 
 export function CinematicField({
   variant = "portal",
@@ -38,7 +39,11 @@ export function CinematicField({
       "[data-connection-highlight]",
     );
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
-    let progress = Number(section?.dataset.sceneProgress || 0);
+    // The mobile composition animates the field wrapper on a native timeline;
+    // draw its connections once instead of sampling scroll in JavaScript.
+    let progress = supportsNativeScrollMotion()
+      ? 0.44
+      : Number(section?.dataset.sceneProgress || 0);
     let pointerX = 0;
     let pointerY = 0;
     let frame = 0;

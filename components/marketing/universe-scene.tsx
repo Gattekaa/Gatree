@@ -18,7 +18,12 @@ import { useRef, type CSSProperties } from "react";
 import { PreviewContent } from "@/components/editor/preview/preview-content";
 import { GatreeLogo } from "@/components/shared/logo";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
-import { getScrollScrub } from "@/lib/marketing-scroll";
+import {
+  createScrollAnimator,
+  getScrollScrub,
+  NATIVE_SCROLL_QUERY,
+  supportsNativeScrollMotion,
+} from "@/lib/marketing-scroll";
 import { CinematicField } from "./cinematic-field";
 
 gsap.registerPlugin(useGSAP, ScrollTrigger);
@@ -68,9 +73,211 @@ export function UniverseScene({
         {
           motion: "(prefers-reduced-motion: no-preference)",
           desktop: "(min-width: 1024px) and (min-height: 760px)",
+          native: NATIVE_SCROLL_QUERY,
         },
         (context) => {
           if (!context.conditions?.motion) return;
+          if (context.conditions.native && supportsNativeScrollMotion()) {
+            element.dataset.motion = "true";
+            element.dataset.nativeMotion = "true";
+            let animator = createScrollAnimator(art);
+            const configure = () => {
+              const range = { rangeStart: "entry 25%", rangeEnd: "exit 0%" };
+              const duration = 1.1;
+              const nodes = Array.from(
+                element.querySelectorAll<HTMLElement>("[data-universe-node]"),
+              );
+              const hub = element.querySelector<HTMLElement>(
+                "[data-universe-hub]",
+              );
+              // Batch dimensions before attaching animations; no gesture-time reads.
+              const width = art.clientWidth;
+              const height = art.clientHeight;
+              const hubWidth = hub?.clientWidth || 64;
+              const hubHeight = hub?.clientHeight || hubWidth;
+              const sizes = nodes.map((node) => ({
+                width: node.clientWidth,
+                height: node.clientHeight,
+              }));
+              nodes.forEach((node, index) => {
+                const [fanX, fanY] = positions[index];
+                const xLimit = Math.max(
+                  0,
+                  width / 2 - sizes[index].width / 2 - 8,
+                );
+                const yLimit = Math.max(
+                  0,
+                  height / 2 - sizes[index].height / 2 - 8,
+                );
+                const startX = Math.max(
+                  -xLimit,
+                  Math.min(
+                    xLimit,
+                    width * (width < 640 ? Math.sign(fanX) * 0.35 : fanX),
+                  ),
+                );
+                const startY = Math.max(
+                  -yLimit,
+                  Math.min(yLimit, height * fanY),
+                );
+                const endX =
+                  (index < 4 ? -1 : 1) *
+                  (hubWidth / 2 + sizes[index].width / 2 + 4);
+                const endY = ((index % 4) - 1.5) * hubHeight * 0.2;
+                const entrance =
+                  index < 4 ? 0.12 + index * 0.03 : 0.34 + (index - 4) * 0.025;
+                const initial = `translate3d(${startX}px, ${startY}px, 0)`;
+                const final = `translate3d(${endX}px, ${endY}px, 0)`;
+                animator.animate(
+                  node,
+                  [
+                    { offset: 0, transform: initial, opacity: 1 },
+                    {
+                      offset: entrance / duration,
+                      transform: initial,
+                      opacity: 1,
+                      easing: "cubic-bezier(.65,0,.35,1)",
+                    },
+                    {
+                      offset: (entrance + 0.12) / duration,
+                      transform: final,
+                      opacity: 0,
+                    },
+                    { offset: 1, transform: final, opacity: 0 },
+                  ],
+                  range,
+                );
+              });
+              animator.animate(
+                hub,
+                [
+                  { offset: 0, transform: "scale(1)", opacity: 1 },
+                  { offset: 0.3 / duration, transform: "scale(1)", opacity: 1 },
+                  {
+                    offset: 0.335 / duration,
+                    transform: "scale(1.035)",
+                    opacity: 1,
+                  },
+                  {
+                    offset: 0.37 / duration,
+                    transform: "scale(1)",
+                    opacity: 1,
+                  },
+                  {
+                    offset: 0.47 / duration,
+                    transform: "scale(1)",
+                    opacity: 1,
+                  },
+                  {
+                    offset: 0.505 / duration,
+                    transform: "scale(1.035)",
+                    opacity: 1,
+                  },
+                  {
+                    offset: 0.515 / duration,
+                    transform: "scale(1.02)",
+                    opacity: 1,
+                  },
+                  {
+                    offset: 0.54 / duration,
+                    transform: "scale(1)",
+                    opacity: 0,
+                  },
+                  { offset: 1, transform: "scale(1)", opacity: 0 },
+                ],
+                range,
+              );
+              const reveal = (
+                selector: string,
+                start: number,
+                end: number,
+                y: number,
+              ) => {
+                animator.animate(
+                  element.querySelector(selector),
+                  [
+                    {
+                      offset: 0,
+                      transform: `translate3d(0, ${y}px, 0)`,
+                      opacity: 0,
+                    },
+                    {
+                      offset: start / duration,
+                      transform: `translate3d(0, ${y}px, 0)`,
+                      opacity: 0,
+                    },
+                    {
+                      offset: end / duration,
+                      transform: "translate3d(0, 0, 0)",
+                      opacity: 1,
+                    },
+                    {
+                      offset: 1,
+                      transform: "translate3d(0, 0, 0)",
+                      opacity: 1,
+                    },
+                  ],
+                  range,
+                );
+              };
+              reveal("[data-universe-phone]", 0.55, 0.7, 20);
+              reveal("[data-universe-end]", 0.59, 0.66, 8);
+              reveal("[data-universe-address]", 0.74, 0.84, 8);
+              animator.animate(
+                element.querySelector("[data-universe-start]"),
+                [
+                  { offset: 0, transform: "translate3d(0, 0, 0)", opacity: 1 },
+                  {
+                    offset: 0.53 / duration,
+                    transform: "translate3d(0, 0, 0)",
+                    opacity: 1,
+                  },
+                  {
+                    offset: 0.585 / duration,
+                    transform: "translate3d(0, -8px, 0)",
+                    opacity: 0,
+                  },
+                  {
+                    offset: 1,
+                    transform: "translate3d(0, -8px, 0)",
+                    opacity: 0,
+                  },
+                ],
+                range,
+              );
+              animator.animate(
+                element.querySelector("[data-universe-field]"),
+                [
+                  { offset: 0, opacity: 1 },
+                  { offset: 0.55 / duration, opacity: 1 },
+                  { offset: 0.7 / duration, opacity: 0.25 },
+                  { offset: 1, opacity: 0.25 },
+                ],
+                range,
+              );
+            };
+            configure();
+            let previousWidth = window.innerWidth;
+            let timer = 0;
+            const onResize = () => {
+              if (window.innerWidth === previousWidth) return;
+              previousWidth = window.innerWidth;
+              window.clearTimeout(timer);
+              timer = window.setTimeout(() => {
+                animator.revert();
+                animator = createScrollAnimator(art);
+                configure();
+              }, 120);
+            };
+            window.addEventListener("resize", onResize);
+            return () => {
+              window.removeEventListener("resize", onResize);
+              window.clearTimeout(timer);
+              animator.revert();
+              delete element.dataset.motion;
+              delete element.dataset.nativeMotion;
+            };
+          }
           const pinned = !!context.conditions.desktop;
           element.dataset.motion = "true";
           if (pinned) element.dataset.pinned = "true";

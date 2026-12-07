@@ -1,6 +1,11 @@
 "use client";
 
-import { getScrollScrub } from "@/lib/marketing-scroll";
+import {
+  createScrollAnimator,
+  getScrollScrub,
+  NATIVE_SCROLL_QUERY,
+  supportsNativeScrollMotion,
+} from "@/lib/marketing-scroll";
 import { useNearViewport } from "@/hooks/use-near-viewport";
 import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
@@ -24,9 +29,27 @@ export function MotionBridge({ words }: { words: string[] }) {
         {
           motion: "(prefers-reduced-motion: no-preference)",
           desktop: "(min-width: 1024px) and (min-height: 680px)",
+          native: NATIVE_SCROLL_QUERY,
         },
         (context) => {
           if (!context.conditions?.motion) return;
+          if (supportsNativeScrollMotion()) {
+            // The outer section's timeline follows the page, not the clipped stage.
+            const animator = createScrollAnimator(element);
+            element
+              .querySelectorAll<HTMLElement>("[data-bridge-word]")
+              .forEach((row, index) => {
+                animator.animate(row, [
+                  {
+                    transform: `translate3d(${index % 2 ? 22 : -22}%,0,0) scale(${index === 1 ? 0.8 : 0.95})`,
+                  },
+                  {
+                    transform: `translate3d(0,0,0) scale(${index === 1 ? 1.08 : 1})`,
+                  },
+                ]);
+              });
+            return () => animator.revert();
+          }
           const rows = gsap.utils.toArray<HTMLElement>(
             "[data-bridge-word]",
             element,

@@ -1,6 +1,11 @@
 "use client";
 
-import { getScrollScrub } from "@/lib/marketing-scroll";
+import {
+  getScrollScrub,
+  createScrollAnimator,
+  NATIVE_SCROLL_QUERY,
+  supportsNativeScrollMotion,
+} from "@/lib/marketing-scroll";
 import { useNearViewport } from "@/hooks/use-near-viewport";
 import { PreviewContent } from "@/components/editor/preview/preview-content";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
@@ -217,6 +222,22 @@ export function AudienceShowcase({ content }: { content: AudienceContent }) {
           delete root.dataset.immersive;
         };
       });
+      media.add(
+        `${NATIVE_SCROLL_QUERY} and (prefers-reduced-motion: no-preference)`,
+        () => {
+          if (!supportsNativeScrollMotion()) return;
+          const motion = createScrollAnimator(root);
+          motion.animate(
+            stageElement,
+            [
+              { transform: "translateY(18px)", opacity: 0.8 },
+              { transform: "translateY(0)", opacity: 1 },
+            ],
+            { rangeEnd: "entry 85%" },
+          );
+          return () => motion.revert();
+        },
+      );
       return () => media.revert();
     },
     {
@@ -230,13 +251,33 @@ export function AudienceShowcase({ content }: { content: AudienceContent }) {
     () => {
       if (!nearViewport || trigger.current) return;
       const media = gsap.matchMedia();
-      media.add("(prefers-reduced-motion: no-preference)", () => {
-        gsap.fromTo(
-          `[data-audience-panel="${active}"]`,
-          { opacity: 0.6, y: 12 },
-          { opacity: 1, y: 0, duration: 0.3, ease: "power2.out" },
-        );
-      });
+      media.add(
+        {
+          motion: "(prefers-reduced-motion: no-preference)",
+          native: NATIVE_SCROLL_QUERY,
+        },
+        (context) => {
+          if (!context.conditions?.motion) return;
+          if (supportsNativeScrollMotion()) {
+            const panel = container.current?.querySelector(
+              `[data-audience-panel="${active}"]`,
+            );
+            const animation = panel?.animate(
+              [
+                { transform: "translateY(12px)", opacity: 0.6 },
+                { transform: "translateY(0)", opacity: 1 },
+              ],
+              { duration: 280, easing: "cubic-bezier(0.2, 0.6, 0.3, 1)" },
+            );
+            return () => animation?.cancel();
+          }
+          gsap.fromTo(
+            `[data-audience-panel="${active}"]`,
+            { opacity: 0.6, y: 12 },
+            { opacity: 1, y: 0, duration: 0.3, ease: "power2.out" },
+          );
+        },
+      );
       return () => media.revert();
     },
     {

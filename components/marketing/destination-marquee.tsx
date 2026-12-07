@@ -5,6 +5,7 @@ import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
 import { ArrowUpRight, Pause, Play } from "lucide-react";
 import { useRef, useState } from "react";
+import { NATIVE_SCROLL_QUERY } from "@/lib/marketing-scroll";
 
 gsap.registerPlugin(useGSAP);
 
@@ -16,28 +17,55 @@ export function DestinationMarquee({
   const container = useRef<HTMLDivElement>(null);
   const track = useRef<HTMLDivElement>(null);
   const animation = useRef<gsap.core.Tween | null>(null);
+  const nativeAnimation = useRef<Animation | null>(null);
   const pausePreference = useRef(false);
   const [paused, setPaused] = useState(false);
 
   useGSAP(
     () => {
       const media = gsap.matchMedia(container.current ?? undefined);
-      media.add("(prefers-reduced-motion: no-preference)", () => {
-        animation.current = gsap.fromTo(
-          track.current,
-          { xPercent: 0 },
-          {
-            xPercent: -50,
-            duration: Math.max(content.items.length * 3, 24),
-            repeat: -1,
-            ease: "none",
-            paused: pausePreference.current,
-          },
-        );
-        return () => {
-          animation.current = null;
-        };
-      });
+      media.add(
+        {
+          motion: "(prefers-reduced-motion: no-preference)",
+          native: NATIVE_SCROLL_QUERY,
+        },
+        (context) => {
+          if (!context.conditions?.motion) return;
+          if (context.conditions.native && track.current) {
+            const motion = track.current.animate(
+              [
+                { transform: "translateX(0)" },
+                { transform: "translateX(-50%)" },
+              ],
+              {
+                duration: Math.max(content.items.length * 3, 24) * 1000,
+                iterations: Infinity,
+                easing: "linear",
+              },
+            );
+            nativeAnimation.current = motion;
+            if (pausePreference.current) motion.pause();
+            return () => {
+              motion.cancel();
+              nativeAnimation.current = null;
+            };
+          }
+          animation.current = gsap.fromTo(
+            track.current,
+            { xPercent: 0 },
+            {
+              xPercent: -50,
+              duration: Math.max(content.items.length * 3, 24),
+              repeat: -1,
+              ease: "none",
+              paused: pausePreference.current,
+            },
+          );
+          return () => {
+            animation.current = null;
+          };
+        },
+      );
       return () => media.revert();
     },
     { scope: container, dependencies: [content.items], revertOnUpdate: true },
@@ -47,6 +75,8 @@ export function DestinationMarquee({
     () => {
       pausePreference.current = paused;
       animation.current?.paused(paused);
+      if (paused) nativeAnimation.current?.pause();
+      else nativeAnimation.current?.play();
     },
     { dependencies: [paused] },
   );

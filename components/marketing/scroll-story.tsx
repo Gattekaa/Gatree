@@ -1,6 +1,11 @@
 "use client";
 
-import { getScrollScrub } from "@/lib/marketing-scroll";
+import {
+  getScrollScrub,
+  createScrollAnimator,
+  NATIVE_SCROLL_QUERY,
+  supportsNativeScrollMotion,
+} from "@/lib/marketing-scroll";
 import { useNearViewport } from "@/hooks/use-near-viewport";
 import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
@@ -127,6 +132,22 @@ export function ScrollStory({
           delete element.dataset.immersive;
         };
       });
+      media.add(
+        `${NATIVE_SCROLL_QUERY} and (prefers-reduced-motion: no-preference)`,
+        () => {
+          if (!supportsNativeScrollMotion()) return;
+          const motion = createScrollAnimator(element);
+          motion.animate(
+            stage,
+            [
+              { transform: "translateY(18px)", opacity: 0.8 },
+              { transform: "translateY(0)", opacity: 1 },
+            ],
+            { rangeEnd: "entry 85%" },
+          );
+          return () => motion.revert();
+        },
+      );
       return () => media.revert();
     },
     {
@@ -140,13 +161,33 @@ export function ScrollStory({
     () => {
       if (!nearViewport || triggerRef.current) return;
       const media = gsap.matchMedia();
-      media.add("(prefers-reduced-motion: no-preference)", () => {
-        gsap.fromTo(
-          `[data-story-scene="${activeTab}"]`,
-          { opacity: 0.65, y: 10 },
-          { opacity: 1, y: 0, duration: 0.28, ease: "power2.out" },
-        );
-      });
+      media.add(
+        {
+          motion: "(prefers-reduced-motion: no-preference)",
+          native: NATIVE_SCROLL_QUERY,
+        },
+        (context) => {
+          if (!context.conditions?.motion) return;
+          if (supportsNativeScrollMotion()) {
+            const panel = root.current?.querySelector(
+              `[data-story-scene="${activeTab}"]`,
+            );
+            const animation = panel?.animate(
+              [
+                { transform: "translateY(10px)", opacity: 0.65 },
+                { transform: "translateY(0)", opacity: 1 },
+              ],
+              { duration: 280, easing: "cubic-bezier(0.2, 0.6, 0.3, 1)" },
+            );
+            return () => animation?.cancel();
+          }
+          gsap.fromTo(
+            `[data-story-scene="${activeTab}"]`,
+            { opacity: 0.65, y: 10 },
+            { opacity: 1, y: 0, duration: 0.28, ease: "power2.out" },
+          );
+        },
+      );
       return () => media.revert();
     },
     {
