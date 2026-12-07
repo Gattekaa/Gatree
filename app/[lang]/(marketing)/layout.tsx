@@ -1,5 +1,4 @@
 import { MarketingThemeToggle } from "@/components/marketing/marketing-controls";
-import { MarketingScrollRuntime } from "@/components/marketing/marketing-scroll-runtime";
 import { LanguageSwitcher } from "@/components/shared/language-switcher";
 import { GatreeLogo } from "@/components/shared/logo";
 import { DEFAULT_LOCALE, type Locale } from "@/lib/i18n/config";
@@ -32,7 +31,6 @@ export default async function MarketingLayout({
     <div
       className={`marketing-theme min-h-dvh bg-marketing-bg text-base leading-[1.6] text-marketing-ink [font-family:var(--font-marketing-display)] ${outfit.variable}`}
     >
-      <MarketingScrollRuntime />
       <a
         className="fixed top-2 left-4 z-50 -translate-y-[180%] rounded-full bg-marketing-accent px-5 py-3 text-marketing-accent-ink focus:translate-y-0"
         href="#main-content"
