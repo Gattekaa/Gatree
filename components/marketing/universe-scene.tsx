@@ -82,7 +82,8 @@ export function UniverseScene({
             element.dataset.nativeMotion = "true";
             let animator = createScrollAnimator(art);
             const configure = () => {
-              const range = { rangeStart: "entry 25%", rangeEnd: "exit 0%" };
+              // Keep the fan intact until the art has entered the viewport.
+              const range = { rangeStart: "entry 100%", rangeEnd: "exit 15%" };
               const duration = 1.1;
               const nodes = Array.from(
                 element.querySelectorAll<HTMLElement>("[data-universe-node]"),
