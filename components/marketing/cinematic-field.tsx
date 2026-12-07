@@ -41,12 +41,11 @@ export function CinematicField({
     let progress = Number(section?.dataset.sceneProgress || 0);
     let pointerX = 0;
     let pointerY = 0;
-    let visible = true;
     let frame = 0;
     let disposed = false;
     function draw() {
       frame = 0;
-      if (!visible || disposed) return;
+      if (disposed) return;
       const position = reduced.matches
         ? 0.7
         : Math.max(0, Math.min(1, Number.isFinite(progress) ? progress : 0));
@@ -83,13 +82,16 @@ export function CinematicField({
       element!.dataset.ready = "true";
     }
     function schedule() {
-      if (!frame && visible && !disposed) frame = requestAnimationFrame(draw);
+      if (!frame && !disposed) frame = requestAnimationFrame(draw);
     }
     function onProgress(event: Event) {
       const value = (event as CustomEvent<number>).detail;
       if (typeof value === "number" && Number.isFinite(value)) {
         progress = value;
-        schedule();
+        // Progress already comes from the animation update. Do not queue a
+        // second frame that may be deferred during an iOS touch gesture.
+        if (frame) cancelAnimationFrame(frame);
+        draw();
       }
     }
     function onPointer(event: PointerEvent) {
@@ -181,18 +183,6 @@ export function CinematicField({
         .forEach((node) => resizeObserver.observe(node));
       updateNetworkGeometry();
     }
-    const observer = new IntersectionObserver(
-      (entries) => {
-        visible = entries[0].isIntersecting;
-        if (visible) schedule();
-        else if (frame) {
-          cancelAnimationFrame(frame);
-          frame = 0;
-        }
-      },
-      { rootMargin: "100px" },
-    );
-    observer.observe(element);
     section?.addEventListener("gatree:scene-progress", onProgress);
     section?.addEventListener("pointermove", onPointer);
     section?.addEventListener("pointerleave", reset);
@@ -201,7 +191,6 @@ export function CinematicField({
     return () => {
       disposed = true;
       if (frame) cancelAnimationFrame(frame);
-      observer.disconnect();
       resizeObserver?.disconnect();
       section?.removeEventListener("gatree:scene-progress", onProgress);
       section?.removeEventListener("pointermove", onPointer);

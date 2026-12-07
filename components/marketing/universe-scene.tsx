@@ -18,6 +18,7 @@ import { useRef, type CSSProperties } from "react";
 import { PreviewContent } from "@/components/editor/preview/preview-content";
 import { GatreeLogo } from "@/components/shared/logo";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
+import { getScrollScrub } from "@/lib/marketing-scroll";
 import { CinematicField } from "./cinematic-field";
 
 gsap.registerPlugin(useGSAP, ScrollTrigger);
@@ -104,15 +105,14 @@ export function UniverseScene({
             }
           };
           measure();
-          const publishProgress = (self: ScrollTrigger) => {
-            element.dataset.sceneProgress = self.progress.toFixed(3);
+          const publishProgress = (progress: number) => {
+            element.dataset.sceneProgress = progress.toFixed(3);
             element.dispatchEvent(
               new CustomEvent("gatree:scene-progress", {
-                detail: self.progress,
+                detail: progress,
               }),
             );
-            const phase =
-              self.progress < 0.11 ? "1" : self.progress < 0.5 ? "2" : "3";
+            const phase = progress < 0.11 ? "1" : progress < 0.5 ? "2" : "3";
             if (stage.dataset.universePhase !== phase)
               stage.dataset.universePhase = phase;
           };
@@ -125,11 +125,11 @@ export function UniverseScene({
                 : "bottom 60%",
               pin: pinned ? stage : false,
               pinSpacing: false,
-              scrub: 0.45,
+              scrub: getScrollScrub(0.45),
               invalidateOnRefresh: true,
               onRefreshInit: measure,
-              onUpdate: publishProgress,
-              onRefresh: publishProgress,
+              onRefresh: (self) =>
+                publishProgress(self.animation?.progress() ?? 0),
             },
           });
           nodes.forEach((node, index) => {
@@ -226,7 +226,10 @@ export function UniverseScene({
             0.74,
           );
           timeline.to({}, { duration: 0.26 }, 0.84);
-          if (timeline.scrollTrigger) publishProgress(timeline.scrollTrigger);
+          timeline.eventCallback("onUpdate", () =>
+            publishProgress(timeline.progress()),
+          );
+          publishProgress(timeline.progress());
           return () => {
             delete element.dataset.motion;
             delete element.dataset.pinned;
@@ -287,7 +290,10 @@ export function UniverseScene({
               className="pointer-events-none absolute inset-0 -z-10 opacity-100"
             >
               {nearViewport ? (
-                <CinematicField variant="network" className="absolute inset-0" />
+                <CinematicField
+                  variant="network"
+                  className="absolute inset-0"
+                />
               ) : null}
             </div>
             <div

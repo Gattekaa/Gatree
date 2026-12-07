@@ -1,5 +1,6 @@
 "use client";
 
+import { getScrollScrub } from "@/lib/marketing-scroll";
 import { useNearViewport } from "@/hooks/use-near-viewport";
 import { PreviewContent } from "@/components/editor/preview/preview-content";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
@@ -139,7 +140,7 @@ export function AudienceShowcase({ content }: { content: AudienceContent }) {
               `+=${window.innerHeight * Math.max(1, chapters - 1) * 0.85}`,
             pin: stageElement,
             pinSpacing: false,
-            scrub: 0.4,
+            scrub: getScrollScrub(0.4),
             invalidateOnRefresh: true,
             onUpdate: updateChapter,
             onRefresh: updateChapter,

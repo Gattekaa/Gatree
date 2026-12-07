@@ -1,5 +1,6 @@
 "use client";
 
+import { getScrollScrub } from "@/lib/marketing-scroll";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
 import { useNearViewport } from "@/hooks/use-near-viewport";
 import { useGSAP } from "@gsap/react";
@@ -87,7 +88,7 @@ export function FeatureMotionGrid({ content }: { content: BentoContent }) {
                   trigger: art.closest("[data-feature-card]"),
                   start: "top 98%",
                   end: "top 65%",
-                  scrub: 0.7,
+                  scrub: getScrollScrub(0.7),
                 },
               },
             );
@@ -102,7 +103,7 @@ export function FeatureMotionGrid({ content }: { content: BentoContent }) {
                 trigger: root.current,
                 start: "top 90%",
                 end: "top 55%",
-                scrub: 0.6,
+                scrub: getScrollScrub(0.6),
               },
             },
           );
@@ -117,7 +118,7 @@ export function FeatureMotionGrid({ content }: { content: BentoContent }) {
                 trigger: photoCard.current,
                 start: "top bottom",
                 end: "bottom top",
-                scrub: 0.6,
+                scrub: getScrollScrub(0.6),
               },
             },
           );
@@ -134,7 +135,7 @@ export function FeatureMotionGrid({ content }: { content: BentoContent }) {
                 trigger: photoCard.current,
                 start: "top 92%",
                 end: "top 35%",
-                scrub: 0.7,
+                scrub: getScrollScrub(0.7),
               },
             },
           );
@@ -148,7 +149,7 @@ export function FeatureMotionGrid({ content }: { content: BentoContent }) {
               trigger: contentCard.current,
               start: "top 88%",
               end: "top 28%",
-              scrub: 0.7,
+              scrub: getScrollScrub(0.7),
             },
           });
           iconElements.forEach((icon, index) => {
@@ -181,7 +182,7 @@ export function FeatureMotionGrid({ content }: { content: BentoContent }) {
               trigger: qrCard.current,
               start: "top 88%",
               end: "bottom 32%",
-              scrub: 0.5,
+              scrub: getScrollScrub(0.5),
               invalidateOnRefresh: true,
             },
           });
@@ -230,7 +231,7 @@ export function FeatureMotionGrid({ content }: { content: BentoContent }) {
               trigger: trackingCard.current,
               start: "top 88%",
               end: "bottom 40%",
-              scrub: 0.7,
+              scrub: getScrollScrub(0.7),
               invalidateOnRefresh: true,
             },
           });

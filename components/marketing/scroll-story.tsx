@@ -1,5 +1,6 @@
 "use client";
 
+import { getScrollScrub } from "@/lib/marketing-scroll";
 import { useNearViewport } from "@/hooks/use-near-viewport";
 import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
@@ -94,7 +95,7 @@ export function ScrollStory({
             end: () => `+=${window.innerHeight * scrollDistance * 0.85}`,
             pin: stage,
             pinSpacing: false,
-            scrub: 0.35,
+            scrub: getScrollScrub(0.35),
             invalidateOnRefresh: true,
             onUpdate: updatePhase,
             onRefresh: updatePhase,

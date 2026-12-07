@@ -2,6 +2,7 @@
 
 import { PreviewContent } from "@/components/editor/preview/preview-content";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
+import { getScrollScrub } from "@/lib/marketing-scroll";
 import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
@@ -103,6 +104,13 @@ export function HeroStage({
         },
         (context) => {
           if (!context.conditions?.motion) return;
+          const publishProgress = (progress: number) => {
+            stage.dataset.heroSceneProgress = progress.toFixed(3);
+            element.dataset.sceneProgress = progress.toFixed(3);
+            element.dispatchEvent(
+              new CustomEvent("gatree:scene-progress", { detail: progress }),
+            );
+          };
           if (context.conditions?.immersive && !introPlayed.current) {
             introPlayed.current = true;
             const intro = gsap.timeline({ defaults: { ease: "power3.out" } });
@@ -146,26 +154,10 @@ export function HeroStage({
                 pin: stage,
                 // The outer wrapper reserves this scroll distance in SSR CSS.
                 pinSpacing: false,
-                scrub: 0.5,
+                scrub: getScrollScrub(0.5),
                 invalidateOnRefresh: true,
-                onUpdate: (self) => {
-                  stage.dataset.heroSceneProgress = self.progress.toFixed(3);
-                  element.dataset.sceneProgress = self.progress.toFixed(3);
-                  element.dispatchEvent(
-                    new CustomEvent("gatree:scene-progress", {
-                      detail: self.progress,
-                    }),
-                  );
-                },
-                onRefresh: (self) => {
-                  stage.dataset.heroSceneProgress = self.progress.toFixed(3);
-                  element.dataset.sceneProgress = self.progress.toFixed(3);
-                  element.dispatchEvent(
-                    new CustomEvent("gatree:scene-progress", {
-                      detail: self.progress,
-                    }),
-                  );
-                },
+                onRefresh: (self) =>
+                  publishProgress(self.animation?.progress() ?? 0),
               },
             });
             scene
@@ -277,6 +269,10 @@ export function HeroStage({
                 0.43,
               )
               .to({}, { duration: 0.4 });
+            scene.eventCallback("onUpdate", () =>
+              publishProgress(scene.progress()),
+            );
+            publishProgress(scene.progress());
           } else {
             const text = gsap.timeline({
               defaults: { ease: "none" },
@@ -284,7 +280,7 @@ export function HeroStage({
                 trigger: element,
                 start: "top top",
                 end: "top -45%",
-                scrub: 0.6,
+                scrub: getScrollScrub(0.6),
                 invalidateOnRefresh: true,
               },
             });
@@ -307,26 +303,10 @@ export function HeroStage({
                 // An above-fold portrait must keep its SSR pose until actual scroll.
                 start: "clamp(top 80%)",
                 end: "bottom 10%",
-                scrub: 0.6,
+                scrub: getScrollScrub(0.6),
                 invalidateOnRefresh: true,
-                onUpdate: (self) => {
-                  stage.dataset.heroSceneProgress = self.progress.toFixed(3);
-                  element.dataset.sceneProgress = self.progress.toFixed(3);
-                  element.dispatchEvent(
-                    new CustomEvent("gatree:scene-progress", {
-                      detail: self.progress,
-                    }),
-                  );
-                },
-                onRefresh: (self) => {
-                  stage.dataset.heroSceneProgress = self.progress.toFixed(3);
-                  element.dataset.sceneProgress = self.progress.toFixed(3);
-                  element.dispatchEvent(
-                    new CustomEvent("gatree:scene-progress", {
-                      detail: self.progress,
-                    }),
-                  );
-                },
+                onRefresh: (self) =>
+                  publishProgress(self.animation?.progress() ?? 0),
               },
             });
             movement
@@ -351,6 +331,10 @@ export function HeroStage({
                 { x: -45, y: 28, scale: 1.2, opacity: 0.65 },
                 0,
               );
+            movement.eventCallback("onUpdate", () =>
+              publishProgress(movement.progress()),
+            );
+            publishProgress(movement.progress());
           }
           return () => {
             delete element.dataset.pinned;

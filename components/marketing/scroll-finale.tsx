@@ -1,5 +1,6 @@
 "use client";
 
+import { getScrollScrub } from "@/lib/marketing-scroll";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
 import { useNearViewport } from "@/hooks/use-near-viewport";
 import { useGSAP } from "@gsap/react";
@@ -34,7 +35,7 @@ export function ScrollFinale({
             trigger: root.current,
             start: "top 85%",
             end: "center 42%",
-            scrub: 0.5,
+            scrub: getScrollScrub(0.5),
             invalidateOnRefresh: true,
           },
         });

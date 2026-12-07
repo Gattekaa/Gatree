@@ -1,5 +1,6 @@
 "use client";
 
+import { getScrollScrub } from "@/lib/marketing-scroll";
 import { useNearViewport } from "@/hooks/use-near-viewport";
 import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
@@ -39,7 +40,7 @@ export function MotionBridge({ words }: { words: string[] }) {
                 end: () => `+=${window.innerHeight * 0.75}`,
                 pin: stage,
                 pinSpacing: false,
-                scrub: 0.45,
+                scrub: getScrollScrub(0.45),
                 invalidateOnRefresh: true,
               },
             });
@@ -95,7 +96,7 @@ export function MotionBridge({ words }: { words: string[] }) {
                   trigger: element,
                   start: "top 90%",
                   end: "center 40%",
-                  scrub: 0.55,
+                  scrub: getScrollScrub(0.55),
                   invalidateOnRefresh: true,
                 },
               },
